@@ -41,8 +41,49 @@ public static partial class MetaBuildSource
     [GeneratedRegex(@"(?i)\b(pvp|trials|crucible|iron\s*banner|competitive|comp|osiris|flawless)\b")]
     private static partial Regex PvpWords();
 
+    /// <summary>The PvP builds list in the website's data folder (written by the GitHub Action, see PvpMetaCollector).</summary>
+    public const string PvpListFile = "pvp.json";
+
+    /// <summary>Where the website's data lives; the desktop app reads the PvP builds from there too.</summary>
+    public const string PublicDataUrl = "https://granthoffmandev.github.io/destinymanager/data/";
+
+    static string DataUrl => AppConfig.MirrorBaseUrl ?? PublicDataUrl;
+
+    static bool IsPvpShare(string shareId) => shareId.StartsWith("pvp", StringComparison.Ordinal);
+
+    /// <summary>
+    /// This season's popular builds (builders.gg) plus this week's PvP builds (from Bungie's match reports),
+    /// for the given classes.
+    /// </summary>
     public static async Task<List<MetaBuildListing>> GetPopularAsync(HttpClient http, IEnumerable<string> classNames,
         bool forceRefresh, IProgress<string>? progress, CancellationToken ct = default)
+    {
+        var classes = classNames.ToList();
+        var listings = await GetBuildersListingsAsync(http, classes, forceRefresh, progress, ct);
+        listings.AddRange(await GetPvpListingsAsync(http, classes, progress, ct));
+        return listings;
+    }
+
+    /// <summary>PvP builds for the given classes; an empty list if they can't be read (offline, or not published yet).</summary>
+    static async Task<List<MetaBuildListing>> GetPvpListingsAsync(HttpClient http, List<string> classNames, IProgress<string>? progress, CancellationToken ct)
+    {
+        try
+        {
+            progress?.Report("Reading this week's PvP builds...");
+            using var res = await http.GetAsync(DataUrl + "meta-builds/" + PvpListFile, ct);
+            if (!res.IsSuccessStatusCode) return [];
+            var all = JsonSerializer.Deserialize<List<MetaBuildListing>>(await res.Content.ReadAsStringAsync(ct)) ?? [];
+            var wanted = classNames.Select(c => c.ToLowerInvariant()).ToHashSet();
+            return all.Where(l => wanted.Contains(l.ClassName.ToLowerInvariant()) && IsPvpShare(l.ShareId)).ToList();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            return [];
+        }
+    }
+
+    static async Task<List<MetaBuildListing>> GetBuildersListingsAsync(HttpClient http, IEnumerable<string> classNames,
+        bool forceRefresh, IProgress<string>? progress, CancellationToken ct)
     {
         if (AppConfig.MirrorBaseUrl is { } mirror)
         {
@@ -92,6 +133,18 @@ public static partial class MetaBuildSource
         var file = Path.Combine(CacheDir, listing.ShareId + ".json");
         if (File.Exists(file)) return await File.ReadAllTextAsync(file, ct);
 
+        if (IsPvpShare(listing.ShareId))
+        {
+            // Desktop: PvP builds come from the website's data. Their ids are content hashes, so caching forever is safe.
+            var pvp = await GetMirroredLoadoutAsync(http, listing.ShareId, ct);
+            if (pvp is not null)
+            {
+                Directory.CreateDirectory(CacheDir);
+                await File.WriteAllTextAsync(file, pvp, ct);
+            }
+            return pvp;
+        }
+
         await Task.Delay(Politeness, ct);
         string html;
         try
@@ -110,9 +163,16 @@ public static partial class MetaBuildSource
     /// <summary>Web version: a popular build's loadout, as copied by the GitHub Action (null if it isn't there).</summary>
     public static async Task<string?> GetMirroredLoadoutAsync(HttpClient http, string shareId, CancellationToken ct = default)
     {
-        if (AppConfig.MirrorBaseUrl is not { } mirror || !shareId.All(char.IsLetterOrDigit)) return null;
-        using var res = await http.GetAsync($"{mirror}meta-builds/{shareId}.json", ct);
-        return res.IsSuccessStatusCode ? await res.Content.ReadAsStringAsync(ct) : null;
+        if ((AppConfig.MirrorBaseUrl is null && !IsPvpShare(shareId)) || !shareId.All(char.IsLetterOrDigit)) return null;
+        try
+        {
+            using var res = await http.GetAsync($"{DataUrl}meta-builds/{shareId}.json", ct);
+            return res.IsSuccessStatusCode ? await res.Content.ReadAsStringAsync(ct) : null;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
@@ -121,7 +181,7 @@ public static partial class MetaBuildSource
     /// </summary>
     public static async Task<int> MirrorAllAsync(HttpClient http, IProgress<string>? progress, CancellationToken ct = default)
     {
-        var listings = await GetPopularAsync(http, ["hunter", "titan", "warlock"], forceRefresh: true, progress, ct);
+        var listings = await GetBuildersListingsAsync(http, ["hunter", "titan", "warlock"], forceRefresh: true, progress, ct);
         var saved = 0;
         foreach (var listing in listings)
             if (await GetLoadoutJsonAsync(http, listing, ct) is not null) saved++;

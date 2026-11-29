@@ -208,7 +208,11 @@ public partial class MainViewModel : ViewModelBase
         foreach (var r in shown)
         {
             var exoticArmor = r.Plan.Armor.FirstOrDefault(a => a.Def!.IsExotic);
-            var subtitle = $"{r.Listing.Subclass} {r.Listing.ClassName}  ·  {(r.Listing.Mode == GameMode.PvP ? "PvP" : "PvE")}  ·  #{r.Listing.PopularityRank} most popular {r.Listing.ClassName} build"
+            var fromMatches = r.Listing.ShareId.StartsWith("pvp", StringComparison.Ordinal);
+            var subtitle = $"{r.Listing.Subclass} {r.Listing.ClassName}  ·  {(r.Listing.Mode == GameMode.PvP ? "PvP" : "PvE")}  ·  " +
+                           (fromMatches
+                               ? $"#{r.Listing.PopularityRank} among strong {r.Listing.ClassName} PvP players"
+                               : $"#{r.Listing.PopularityRank} most popular {r.Listing.ClassName} build")
                 + (r.Listing.Tags.Length > 0 ? $"  ·  {r.Listing.Tags}" : "");
             var missingWeapons = r.Plan.Weapons.Count(w => r.Missing.Contains(w.Name));
             var missingArmor = r.Missing.Count - missingWeapons;
@@ -233,9 +237,13 @@ public partial class MainViewModel : ViewModelBase
         }
 
         RecsInfo = shown.Count > 0
-            ? $"{shown.Count} popular builds from builders.gg this season, best match for your gear first. Updated automatically every 12 hours."
+            ? mode == GameMode.PvP
+                ? $"{shown.Count} PvP builds, best match for your gear first. They're what strong players are running this week, " +
+                  "worked out from Bungie's own match reports (Trials, Competitive, Iron Banner and Crucible), grouped by class, subclass and exotic. Updated every 6 hours."
+                : $"{shown.Count} popular builds from builders.gg this season{(mode == GameMode.Both ? " and this week's PvP builds from Bungie's match reports" : "")}, " +
+                  "best match for your gear first. Updated automatically."
             : mode == GameMode.PvP
-                ? "builders.gg doesn't have any popular builds tagged for PvP (Trials, Crucible, Iron Banner) this season, so there's nothing to recommend for PvP right now. Switch to PvE or Both."
+                ? "This week's PvP builds aren't available right now (they're worked out from Bungie's match reports every 6 hours). Try Find builds again later, or switch to PvE."
                 : "No popular builds found for that filter.";
         ComputeQuickStart();
     }

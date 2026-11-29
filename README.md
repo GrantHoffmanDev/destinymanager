@@ -106,6 +106,7 @@ the built-in Public registration. That's the one to upload as a GitHub Release. 
 | Item, perk, mod and subclass details, plus where gear drops | Bungie's game data (manifest) | Every launch, and after each game patch |
 | God rolls (PvE and PvP) | The community **voltron** wishlist by 48klocs, [dim-wish-list-sources](https://github.com/48klocs/dim-wish-list-sources) (the same default list DIM uses) | Daily |
 | Popular builds and meta weapons | [builders.gg](https://builders.gg) popular builds for the current season | Every 12 hours |
+| PvP builds | Bungie's own post-game reports: hundreds of this week's Trials, Competitive, Iron Banner and Crucible matches. The strongest players' public loadouts are grouped by class, subclass and exotic armor | Every 6 hours |
 | Build links | [DIM](https://destinyitemmanager.com) loadout shares (`dim.gg`) | When you import |
 
 Thanks to the people behind these projects. This app would be much weaker without them.
@@ -150,7 +151,7 @@ Bungie registration only accepts its github.io address.
 
 - Bungie doesn't let apps **dismantle or infuse**. The app tells you exactly what to do, and you do those in game.
 - Bungie often doesn't report which aspects and fragments you've unlocked. If a pick isn't unlocked, that step fails with a clear message and everything else still gets set up.
-- builders.gg has few builds tagged for PvP, so PvP recommendations are often "best of your gear" instead.
+- PvP builds use what strong players have equipped when the data is collected, which may differ slightly from what they used in the match. Weapon kills come straight from the match reports.
 - Windows only for now.
 
 ## Disclaimer

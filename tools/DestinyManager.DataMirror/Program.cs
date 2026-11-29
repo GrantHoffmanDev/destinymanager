@@ -2,6 +2,7 @@
 //   <out>/manifest.json            Bungie's item data, slimmed to what the app uses (~24 MB instead of hundreds)
 //   <out>/meta-builds/popular.json this season's popular builds from builders.gg (browsers can't read that site)
 //   <out>/meta-builds/<id>.json    each popular build's DIM loadout
+//   <out>/meta-builds/pvp.json     PvP builds worked out from Bungie's match reports (PvpMetaCollector)
 //   <out>/info.json                when this ran and which Bungie data version it used
 //
 // Usage: dotnet run --project tools/DestinyManager.DataMirror -- <out folder> [<previous data folder>]
@@ -59,12 +60,43 @@ wanted.Add("popular.json");
 foreach (var f in Directory.GetFiles(workBuilds, "*.json").Where(f => wanted.Contains(Path.GetFileName(f))))
     File.Copy(f, Path.Combine(outDir, "meta-builds", Path.GetFileName(f)), overwrite: true);
 
+// PvP builds: what strong players are running this week, from Bungie's own match reports.
+var pvpSummary = "skipped";
+try
+{
+    var manifest = await new ManifestService().LoadAsync(api, progress);
+    var pvp = await PvpMetaCollector.CollectAsync(api.Http, api.Config.ApiKey, manifest,
+        Path.Combine(AppConfig.DataDir, "pvp-players.json"), progress);
+    foreach (var (id, json) in pvp.Loadouts)
+        File.WriteAllText(Path.Combine(outDir, "meta-builds", id + ".json"), json);
+    File.WriteAllText(Path.Combine(outDir, "meta-builds", MetaBuildSource.PvpListFile), JsonSerializer.Serialize(pvp.Listings));
+    pvpSummary = pvp.Summary;
+}
+catch (Exception ex) when (ex is not OperationCanceledException)
+{
+    // Never let PvP collection break the site: keep last run's PvP builds if there were any.
+    Console.WriteLine("PvP builds failed: " + ex.Message);
+    var previousPvp = args.Length > 1 ? Path.Combine(args[1], "meta-builds", MetaBuildSource.PvpListFile) : null;
+    if (previousPvp is not null && File.Exists(previousPvp))
+    {
+        File.Copy(previousPvp, Path.Combine(outDir, "meta-builds", MetaBuildSource.PvpListFile), overwrite: true);
+        foreach (var l in JsonDocument.Parse(File.ReadAllText(previousPvp)).RootElement.EnumerateArray())
+        {
+            var id = l.GetProperty("ShareId").GetString();
+            var f = Path.Combine(args[1], "meta-builds", id + ".json");
+            if (File.Exists(f)) File.Copy(f, Path.Combine(outDir, "meta-builds", id + ".json"), overwrite: true);
+        }
+        pvpSummary = "kept last run's";
+    }
+}
+
 File.WriteAllText(Path.Combine(outDir, "info.json"), JsonSerializer.Serialize(new
 {
     updatedUtc = DateTime.UtcNow,
     manifest = version,
     popularBuilds = wanted.Count - 1,
     loadoutsSaved = saved,
+    pvp = pvpSummary,
 }));
-Console.WriteLine($"Done: manifest {version}, {saved} build loadouts.");
+Console.WriteLine($"Done: manifest {version}, {saved} build loadouts, PvP: {pvpSummary}.");
 return 0;

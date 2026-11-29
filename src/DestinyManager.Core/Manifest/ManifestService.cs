@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using DestinyManager.Core.Bungie;
 using DestinyManager.Core.Config;
 
@@ -96,6 +97,14 @@ public sealed class Manifest
     }
 }
 
+/// <summary>
+/// Reading code for the cached item data, generated at build time. Much faster than working the types out at
+/// run time, especially in the browser, where loading the item data was most of the start-up time.
+/// </summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(ManifestData))]
+internal sealed partial class ManifestJsonContext : JsonSerializerContext;
+
 public sealed class ManifestService
 {
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -118,7 +127,7 @@ public sealed class ManifestService
             // publishes this same slimmed-down copy (refreshed every few hours, when Bungie updates).
             progress?.Report("Downloading Destiny item data...");
             await using var stream = await api.Http.GetStreamAsync(mirror + "manifest.json", ct);
-            var mirrored = await JsonSerializer.DeserializeAsync<ManifestData>(stream, Json, ct)
+            var mirrored = await JsonSerializer.DeserializeAsync(stream, ManifestJsonContext.Default.ManifestData, ct)
                 ?? throw new InvalidOperationException("The website's copy of the Destiny item data is missing.");
             return new Manifest(mirrored);
         }
@@ -127,7 +136,7 @@ public sealed class ManifestService
         {
             progress?.Report("Loading cached manifest...");
             await using var fs = File.OpenRead(slimPath);
-            var cached = await JsonSerializer.DeserializeAsync<ManifestData>(fs, Json, ct);
+            var cached = await JsonSerializer.DeserializeAsync(fs, ManifestJsonContext.Default.ManifestData, ct);
             if (cached is not null) return new Manifest(cached);
         }
 
