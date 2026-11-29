@@ -55,5 +55,6 @@ public static class SavedBuildStore
         var tmp = FilePath + ".tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(builds, new JsonSerializerOptions { WriteIndented = true }));
         File.Move(tmp, FilePath, overwrite: true);
+        AppConfig.NotifySaved(FilePath);
     }
 }

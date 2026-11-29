@@ -30,9 +30,18 @@ No research needed. It's for people coming back after years away who don't know 
 Meta information is **pulled live** from regularly updated sources, so it doesn't go stale after a balance
 patch. Nothing about what's "good" is hard-coded in the app.
 
+## Use it in your browser
+
+Open **[granthoffmandev.github.io/destinymanager](https://granthoffmandev.github.io/destinymanager/)** and click **Sign in with Bungie**.
+Nothing to download. It's the same app as the Windows version, running in your browser. Your sign-in and settings
+stay in that browser only.
+
+On the website, build links only work for this season's popular builds, because browsers block reading other sites.
+The desktop app can import any dim.gg or builders.gg link.
+
 ## Download and run (no install)
 
-1. Download `DestinyManager-for-friends.zip` from the **[Releases](../../releases)** page and unzip it anywhere.
+1. Download `DestinyManagerPublic.zip` from the **[Releases](../../releases)** page and unzip it anywhere.
 2. Double-click `DestinyManager.exe`, click **Sign in with Bungie**, and start on the **Start here** tab.
 
 No keys or setup needed: the app has a built-in Bungie registration. You sign in with your own account, and the
@@ -86,7 +95,7 @@ powershell -ExecutionPolicy Bypass -File .\package.ps1
 This creates `Release\DestinyManager\` and `Release\DestinyManager.zip`. Each contains one self-contained
 `DestinyManager.exe` plus a `portable.txt` marker, so settings and saved builds are kept in a `Data` folder
 next to the exe and travel with it. Add `-IncludeMyData` to copy your own saved builds into the package.
-It also creates `Release\DestinyManager-for-friends.zip`: the app with no `.env` and none of your data, so it uses
+It also creates `Release\DestinyManagerPublic.zip`: the app with no `.env` and none of your data, so it uses
 the built-in Public registration. That's the one to upload as a GitHub Release. Never publish your own `.env`.
 
 ## Where the data comes from
@@ -111,12 +120,31 @@ Thanks to the people behind these projects. This app would be much weaker withou
 ```
 src/DestinyManager.Core     Bungie API client, game data cache, build import, roll grading,
                             optimizer, recommendations, armor-stat planning
+src/DestinyManager.UI       The app's screens and view models (Avalonia), shared by desktop and web
+src/DestinyManager.App      The Windows desktop app (window + WebView2 sign-in)
 src/DestinyManager.Login    Bungie sign-in window (WebView2)
-src/DestinyManager.App      The desktop app (Avalonia UI)
+src/DestinyManager.Web      The website (Avalonia in WebAssembly), published to GitHub Pages
+tools/DestinyManager.DataMirror  Run by the GitHub Action: copies popular builds + slimmed item data for the website
+tools/serve.cs              Local test server for the website (dotnet run tools/serve.cs -- <publish>/wwwroot)
 tests/DestinyManager.Smoke  Command-line checks against live data (no sign-in needed for most)
 tests/DestinyManager.UiShots Renders every tab to PNG files for visual review
 package.ps1                 Builds the portable package
+.github/workflows/pages.yml Builds and publishes the website; refreshes its data every 6 hours
 ```
+
+### Build the website locally
+
+Needs the WebAssembly tools: `dotnet workload install wasm-tools` (needs admin; or install a user-local .NET SDK
+with `dotnet-install.ps1` and add the workload there). Then:
+
+```
+dotnet run --project tools/DestinyManager.DataMirror -- src/DestinyManager.Web/wwwroot/data
+dotnet publish src/DestinyManager.Web -c Release -o publish
+dotnet run tools/serve.cs -- publish/wwwroot
+```
+
+Open http://localhost:5199/destinymanager/. Bungie sign-in only works on the real site, because the website's
+Bungie registration only accepts its github.io address.
 
 ## Known limits
 

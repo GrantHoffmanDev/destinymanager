@@ -44,6 +44,15 @@ public static partial class MetaBuildSource
     public static async Task<List<MetaBuildListing>> GetPopularAsync(HttpClient http, IEnumerable<string> classNames,
         bool forceRefresh, IProgress<string>? progress, CancellationToken ct = default)
     {
+        if (AppConfig.MirrorBaseUrl is { } mirror)
+        {
+            // Web version: browsers can't read builders.gg, so a GitHub Action copies the list every few hours.
+            progress?.Report("Reading this season's popular builds...");
+            var wanted = classNames.Select(c => c.ToLowerInvariant()).ToHashSet();
+            var all = JsonSerializer.Deserialize<CachedListings>(await http.GetStringAsync(mirror + "meta-builds/popular.json", ct));
+            return all?.Listings.Where(l => wanted.Contains(l.ClassName.ToLowerInvariant())).ToList() ?? [];
+        }
+
         Directory.CreateDirectory(CacheDir);
         var listingFile = Path.Combine(CacheDir, "popular.json");
         var classes = classNames.Select(c => c.ToLowerInvariant()).Distinct().OrderBy(c => c).ToList();
@@ -78,6 +87,8 @@ public static partial class MetaBuildSource
     /// <summary>The DIM loadout JSON for a listing (cached on disk; shares never change).</summary>
     public static async Task<string?> GetLoadoutJsonAsync(HttpClient http, MetaBuildListing listing, CancellationToken ct = default)
     {
+        if (AppConfig.MirrorBaseUrl is not null) return await GetMirroredLoadoutAsync(http, listing.ShareId, ct);
+
         var file = Path.Combine(CacheDir, listing.ShareId + ".json");
         if (File.Exists(file)) return await File.ReadAllTextAsync(file, ct);
 
@@ -94,6 +105,27 @@ public static partial class MetaBuildSource
         var json = BuildImporter.ExtractLoadoutJson(html);
         if (json is not null) await File.WriteAllTextAsync(file, json, ct);
         return json;
+    }
+
+    /// <summary>Web version: a popular build's loadout, as copied by the GitHub Action (null if it isn't there).</summary>
+    public static async Task<string?> GetMirroredLoadoutAsync(HttpClient http, string shareId, CancellationToken ct = default)
+    {
+        if (AppConfig.MirrorBaseUrl is not { } mirror || !shareId.All(char.IsLetterOrDigit)) return null;
+        using var res = await http.GetAsync($"{mirror}meta-builds/{shareId}.json", ct);
+        return res.IsSuccessStatusCode ? await res.Content.ReadAsStringAsync(ct) : null;
+    }
+
+    /// <summary>
+    /// For the GitHub Action: fetch every class's popular builds and their loadouts into the data folder
+    /// (DESTINY_MANAGER_DATA\meta-builds), which the workflow then publishes with the website.
+    /// </summary>
+    public static async Task<int> MirrorAllAsync(HttpClient http, IProgress<string>? progress, CancellationToken ct = default)
+    {
+        var listings = await GetPopularAsync(http, ["hunter", "titan", "warlock"], forceRefresh: true, progress, ct);
+        var saved = 0;
+        foreach (var listing in listings)
+            if (await GetLoadoutJsonAsync(http, listing, ct) is not null) saved++;
+        return saved;
     }
 
     static async Task<string> GetPageAsync(HttpClient http, string url, CancellationToken ct)

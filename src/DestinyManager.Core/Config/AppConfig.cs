@@ -18,8 +18,28 @@ public sealed record AppConfig(
 
     public static bool IsPortable { get; private set; }
 
+    /// <summary>
+    /// Called after the app saves one of its small files (settings, builds, sign-in). The web version
+    /// uses this to copy the file into browser storage; the desktop version doesn't need it.
+    /// </summary>
+    public static Action<string>? FileSaved { get; set; }
+
+    public static void NotifySaved(string path) => FileSaved?.Invoke(path);
+
+    /// <summary>
+    /// Web version only: where the GitHub Action publishes copies of data the browser isn't allowed to
+    /// fetch directly (popular builds) or that's too big to process in a browser (the game data).
+    /// Null on desktop, which reads the original sources.
+    /// </summary>
+    public static string? MirrorBaseUrl { get; set; }
+
     static string ResolveDataDir()
     {
+        // Lets the GitHub Action (and tests) collect data into a folder of their choosing.
+        if (Environment.GetEnvironmentVariable("DESTINY_MANAGER_DATA") is { Length: > 0 } custom) return custom;
+        // In a browser this is an in-memory folder; the web version saves what matters to browser storage.
+        if (OperatingSystem.IsBrowser()) return "/data";
+
         var exeDir = AppContext.BaseDirectory;
         if (File.Exists(Path.Combine(exeDir, "portable.txt")))
         {
@@ -56,8 +76,19 @@ public sealed record AppConfig(
     public static AppConfig BuiltIn { get; } =
         new(BuiltInApiKey, BuiltInClientId, "", DefaultAuthUrl, DefaultTokenUrl, DefaultRedirectUri);
 
+    /// <summary>
+    /// The website's Bungie registration (Public, redirect = the GitHub Pages address). Bungie allows
+    /// one redirect address per registration, so the website and the desktop app each have their own.
+    /// </summary>
+    public static AppConfig Web(string siteUrl) =>
+        new("ea7bdbc513c64d8dbbd178e5910c246c", "57186", "", DefaultAuthUrl, DefaultTokenUrl, siteUrl);
+
+    /// <summary>Set by the web version before the app starts, so Load() doesn't look for a .env file.</summary>
+    public static AppConfig? Preset { get; set; }
+
     public static AppConfig Load()
     {
+        if (Preset is not null) return Preset;
         var path = FindEnvFile();
         if (path is null) return BuiltIn;
 

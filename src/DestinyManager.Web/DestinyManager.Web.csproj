@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- The website (GitHub Pages): the shared screens in DestinyManager.UI, running in the browser. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>DestinyManager.Web</RootNamespace>
+    <!-- Links the graphics engine (Skia) into the WebAssembly app. Needs: dotnet workload install wasm-tools -->
+    <WasmBuildNative Condition="'$(_IsPublishing)' == 'true'">true</WasmBuildNative>
+    <!-- The app reads Bungie's JSON by reflection: keep that working when the download is trimmed. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Never trim the app's own code (JSON models, views); only unused parts of .NET and libraries. -->
+    <TrimmerRootAssembly Include="DestinyManager.Core" />
+    <TrimmerRootAssembly Include="DestinyManager.UI" />
+    <TrimmerRootAssembly Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Browser" Version="12.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DestinyManager.UI\DestinyManager.UI.csproj" />
+  </ItemGroup>
+</Project>

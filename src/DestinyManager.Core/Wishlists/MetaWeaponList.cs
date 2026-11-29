@@ -25,6 +25,7 @@ public static class MetaWeaponList
                     "# Weapons used in any of your saved builds are treated as meta automatically.",
                     "",
                 ]);
+                AppConfig.NotifySaved(FilePath);
             }
             return File.ReadAllLines(FilePath)
                 .Select(l => l.Trim())

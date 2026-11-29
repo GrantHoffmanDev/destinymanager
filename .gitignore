@@ -24,3 +24,12 @@ publish/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Website data collected by the GitHub Action (or locally for testing)
+src/DestinyManager.Web/wwwroot/data/
+site/
+
+.dm-data/
+site-data/
+publish/
+.claude/

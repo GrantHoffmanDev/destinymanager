@@ -1,0 +1,73 @@
+# Builds the website and publishes it to GitHub Pages (https://granthoffmandev.github.io/destinymanager/).
+# Also runs every 6 hours to refresh the data the website can't fetch by itself:
+# this season's popular builds (builders.gg + dim.gg) and Bungie's item data after game updates.
+name: Website
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+      # Scratch folder the data collector works in; cached between runs so unchanged data isn't re-downloaded.
+      DESTINY_MANAGER_DATA: ${{ github.workspace }}/.dm-data
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install WebAssembly build tools
+        run: dotnet workload install wasm-tools
+
+      - name: Restore last run's data
+        uses: actions/cache@v4
+        with:
+          path: .dm-data
+          key: dm-data-${{ github.run_id }}
+          restore-keys: dm-data-
+
+      - name: Collect popular builds and item data
+        run: dotnet run --project tools/DestinyManager.DataMirror -c Release -- site-data
+
+      - name: Build the website
+        run: dotnet publish src/DestinyManager.Web -c Release -o publish
+
+      - name: Assemble the site
+        run: |
+          mkdir -p site
+          cp -r publish/wwwroot/. site/
+          cp -r site-data site/data
+          touch site/.nojekyll
+          du -sh site site/data
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

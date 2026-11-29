@@ -92,8 +92,8 @@ Compress-Archive -Path $stageApp -DestinationPath $zip
 
 # A clean copy to give friends (or attach to a GitHub Release): the app only. No .env, so it uses
 # the built-in Public Bungie registration (no secret), and none of your saved builds or settings.
-$friendsZip = Join-Path $root 'Release\DestinyManager-for-friends.zip'
-if (Test-Path $friendsZip) { Remove-Item $friendsZip -Force }
+$publicZip = Join-Path $root 'Release\DestinyManagerPublic.zip'
+if (Test-Path $publicZip) { Remove-Item $publicZip -Force }
 Remove-Item (Join-Path $stageApp 'Data') -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item (Join-Path $stageApp '.env') -Force -ErrorAction SilentlyContinue
 Set-Content -Path (Join-Path $stageApp 'READ ME FIRST.txt') -Encoding utf8 -Value @'
@@ -113,7 +113,7 @@ Needs: Windows 10 or 11 (64-bit). The sign-in window uses Microsoft Edge WebView
 already part of Windows 11 and up-to-date Windows 10. If it's missing, use
 "Sign in with my browser instead".
 '@
-Compress-Archive -Path $stageApp -DestinationPath $friendsZip
+Compress-Archive -Path $stageApp -DestinationPath $publicZip
 Remove-Item $stage -Recurse -Force
 
 Write-Host "Package ready: $out"
@@ -123,8 +123,8 @@ $z = [IO.Compression.ZipFile]::OpenRead($zip)
 $z.Entries | ForEach-Object { '  {0,-40} {1,8:N1} MB' -f $_.FullName, ($_.Length / 1MB) }
 $z.Dispose()
 '  {0,-40} {1,8:N1} MB (compressed)' -f 'DestinyManager.zip', ((Get-Item $zip).Length / 1MB)
-Write-Host "Friends zip (app only, none of your data):"
-$z = [IO.Compression.ZipFile]::OpenRead($friendsZip)
+Write-Host "Public zip (app only, none of your data or secrets):"
+$z = [IO.Compression.ZipFile]::OpenRead($publicZip)
 $z.Entries | ForEach-Object { '  {0,-40} {1,8:N1} MB' -f $_.FullName, ($_.Length / 1MB) }
 $z.Dispose()
-'  {0,-40} {1,8:N1} MB (compressed)' -f 'DestinyManager-for-friends.zip', ((Get-Item $friendsZip).Length / 1MB)
+'  {0,-40} {1,8:N1} MB (compressed)' -f 'DestinyManagerPublic.zip', ((Get-Item $publicZip).Length / 1MB)

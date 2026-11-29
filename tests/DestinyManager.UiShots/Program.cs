@@ -11,6 +11,7 @@ using DestinyManager.App;
 using DestinyManager.App.ViewModels;
 using DestinyManager.App.Views;
 
+Platform.Current = new ShotsPlatform();
 var outDir = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "dm-shots");
 Directory.CreateDirectory(outDir);
 
@@ -32,7 +33,8 @@ void Pump(Func<bool> done, TimeSpan timeout)
 }
 
 var vm = new MainViewModel();
-var window = new MainWindow { DataContext = vm, Width = 1280, Height = 860 };
+var view = new MainView();
+var window = new Window { Content = view, DataContext = vm, Width = 1280, Height = 860 };
 window.Show();
 
 var init = vm.InitializeAsync();
@@ -41,7 +43,7 @@ Pump(() => !vm.IsLoadingRecs && vm.Recommendations.Count > 0, TimeSpan.FromMinut
 Pump(() => false, TimeSpan.FromSeconds(4)); // let icons load
 Console.WriteLine("Status: " + vm.Status);
 
-var tabs = window.FindControl<TabControl>("MainTabs")!;
+var tabs = view.FindControl<TabControl>("MainTabs")!;
 foreach (var (width, label) in new[] { (1280.0, "wide"), (1100.0, "narrow") })
 {
     window.Width = width;
@@ -55,4 +57,14 @@ foreach (var (width, label) in new[] { (1280.0, "wide"), (1100.0, "narrow") })
         frame?.Save(file);
         Console.WriteLine(file);
     }
+}
+
+
+/// <summary>Screenshots never sign in or open anything.</summary>
+sealed class ShotsPlatform : IPlatform
+{
+    public bool IsWeb => false;
+    public Task<string?> SignInAsync(string authorizeUrl, string state) => Task.FromResult<string?>(null);
+    public void OpenUrl(string url) { }
+    public void OpenFile(string path) { }
 }

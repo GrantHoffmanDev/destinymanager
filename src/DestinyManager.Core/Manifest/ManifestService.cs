@@ -100,6 +100,9 @@ public sealed class ManifestService
 {
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Bump whenever the slim filter or fields change, so old caches (and the website copy) are rebuilt.</summary>
+    public const string CacheFormat = "v5";
+
     string Dir => Path.Combine(AppConfig.DataDir, "manifest");
 
     public async Task<Manifest> LoadAsync(BungieClient api, IProgress<string>? progress, CancellationToken ct = default)
@@ -107,9 +110,18 @@ public sealed class ManifestService
         progress?.Report("Checking Destiny manifest version...");
         var meta = await api.GetAsync("/Destiny2/Manifest/", auth: false, ct: ct);
         var version = meta.GetProperty("version").GetString() ?? "unknown";
-        // Bump CacheFormat whenever the slim filter or fields change, so old caches are rebuilt.
-        const string CacheFormat = "v5";
         var slimPath = Path.Combine(Dir, $"slim-{CacheFormat}-{Sanitize(version)}.json");
+
+        if (AppConfig.MirrorBaseUrl is { } mirror)
+        {
+            // Web version: Bungie's full item list is too big to process in a browser, so the GitHub Action
+            // publishes this same slimmed-down copy (refreshed every few hours, when Bungie updates).
+            progress?.Report("Downloading Destiny item data...");
+            await using var stream = await api.Http.GetStreamAsync(mirror + "manifest.json", ct);
+            var mirrored = await JsonSerializer.DeserializeAsync<ManifestData>(stream, Json, ct)
+                ?? throw new InvalidOperationException("The website's copy of the Destiny item data is missing.");
+            return new Manifest(mirrored);
+        }
 
         if (File.Exists(slimPath))
         {
@@ -173,6 +185,13 @@ public sealed class ManifestService
             await JsonSerializer.SerializeAsync(outFs, data, Json, ct);
 
         return new Manifest(data);
+    }
+
+    /// <summary>For the GitHub Action: build (or reuse) the slim manifest and return its file path.</summary>
+    public async Task<string> ExportSlimAsync(BungieClient api, IProgress<string>? progress, CancellationToken ct = default)
+    {
+        await LoadAsync(api, progress, ct);
+        return Directory.GetFiles(Dir, "slim-*.json").Single();
     }
 
     static async Task<Dictionary<string, T>> DownloadTableAsync<T>(BungieClient api, string path, CancellationToken ct)

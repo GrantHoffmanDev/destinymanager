@@ -32,11 +32,14 @@ public sealed class BungieClient
     {
         _config = config;
         _store = store;
-        _http = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All })
-        {
-            Timeout = TimeSpan.FromMinutes(15),
-        };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd($"DestinyManager/0.1 AppId/{config.ClientId}");
+        // Browsers decompress downloads themselves (and don't allow changing how).
+        _http = OperatingSystem.IsBrowser()
+            ? new HttpClient()
+            : new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All });
+        _http.Timeout = TimeSpan.FromMinutes(15);
+        // Browsers set their own User-Agent (and refuse to let pages change it).
+        if (!OperatingSystem.IsBrowser())
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd($"DestinyManager/0.1 AppId/{config.ClientId}");
         _tokens = store.Load();
     }
 

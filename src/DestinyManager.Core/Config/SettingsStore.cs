@@ -38,5 +38,6 @@ public static class SettingsStore
     {
         Directory.CreateDirectory(AppConfig.DataDir);
         File.WriteAllText(FilePath, JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true }));
+        AppConfig.NotifySaved(FilePath);
     }
 }

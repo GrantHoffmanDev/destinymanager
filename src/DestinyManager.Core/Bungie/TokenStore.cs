@@ -23,7 +23,8 @@ public sealed class TokenStore
         try
         {
             if (!File.Exists(_path)) return null;
-            var bytes = ProtectedData.Unprotect(File.ReadAllBytes(_path), Entropy, DataProtectionScope.CurrentUser);
+            var bytes = File.ReadAllBytes(_path);
+            if (OperatingSystem.IsWindows()) bytes = ProtectedData.Unprotect(bytes, Entropy, DataProtectionScope.CurrentUser);
             return JsonSerializer.Deserialize<AuthTokens>(bytes);
         }
         catch
@@ -35,12 +36,16 @@ public sealed class TokenStore
     public void Save(AuthTokens tokens)
     {
         Directory.CreateDirectory(AppConfig.DataDir);
-        var bytes = ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(tokens), Entropy, DataProtectionScope.CurrentUser);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(tokens);
+        // Windows: encrypted for this Windows user. Browser: kept in the site's own storage, like DIM does.
+        if (OperatingSystem.IsWindows()) bytes = ProtectedData.Protect(bytes, Entropy, DataProtectionScope.CurrentUser);
         File.WriteAllBytes(_path, bytes);
+        AppConfig.NotifySaved(_path);
     }
 
     public void Clear()
     {
         if (File.Exists(_path)) File.Delete(_path);
+        AppConfig.NotifySaved(_path);
     }
 }

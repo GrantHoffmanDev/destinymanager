@@ -50,6 +50,10 @@ public static partial class BuildImporter
     [GeneratedRegex(@"https?://dim\.gg/[A-Za-z0-9]+[^""'\s<>]*")]
     private static partial Regex DimShareLink();
 
+    // dim.gg/<id>/... and builders.gg/destiny/dim-builds/<id>/... use the same share id.
+    [GeneratedRegex(@"(?:dim\.gg|/dim-builds)/([A-Za-z0-9]{5,})")]
+    private static partial Regex ShareIdIn();
+
     /// <summary>
     /// Accepts a dim.gg share link, an app.destinyitemmanager.com ?loadout= link, or a page
     /// (such as builders.gg) that links to a dim.gg share.
@@ -61,6 +65,17 @@ public static partial class BuildImporter
         if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) url = "https://" + url;
 
         var json = ExtractLoadoutJson(url);
+        if (json is null && Config.AppConfig.MirrorBaseUrl is not null)
+        {
+            // Web version: browsers can't read dim.gg or builders.gg pages, so only this season's
+            // popular builds (copied by the GitHub Action) can be imported by link.
+            var id = ShareIdIn().Match(url);
+            json = id.Success ? await MetaBuildSource.GetMirroredLoadoutAsync(http, id.Groups[1].Value, ct) : null;
+            if (json is null)
+                throw new InvalidOperationException(
+                    "On the website, build links only work for this season's popular builds (your browser blocks reading other sites). " +
+                    "Pick one from Recommended builds, make your own in the Loadout editor, or use the desktop app for any link.");
+        }
         if (json is null)
         {
             var html = await http.GetStringAsync(url, ct);

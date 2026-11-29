@@ -1,0 +1,66 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #202020;
+  color: #e8e8e8;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+#out {
+  height: 100%;
+  width: 100%;
+}
+
+#avalonia-splash {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #202020;
+  transition: opacity 0.3s;
+}
+
+#avalonia-splash.splash-close {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.splash {
+  max-width: 460px;
+  padding: 0 16px;
+  text-align: center;
+}
+
+.splash h1 {
+  font-size: 28px;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.splash p { line-height: 1.5; opacity: 0.85; }
+.splash .small { font-size: 13px; opacity: 0.6; margin-top: 24px; }
+.splash a { color: #7cc0ff; }
+
+.bar {
+  height: 4px;
+  border-radius: 2px;
+  background: #ffffff1a;
+  overflow: hidden;
+  margin-top: 18px;
+}
+
+.bar div {
+  height: 100%;
+  width: 35%;
+  background: #6cb8f6;
+  border-radius: 2px;
+  animation: slide 1.2s ease-in-out infinite;
+}
+
+@keyframes slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}

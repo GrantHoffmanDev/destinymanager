@@ -1,4 +1,4 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DestinyManager.App.ViewModels"
         xmlns:local="using:DestinyManager.App"
@@ -8,17 +8,14 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
-        x:Class="DestinyManager.App.Views.MainWindow"
-        x:DataType="vm:MainViewModel"
-        Icon="/Assets/avalonia-logo.ico"
-        Width="1280" Height="860" MinWidth="1100" MinHeight="640"
-        Title="Destiny Manager">
+        x:Class="DestinyManager.App.Views.MainView"
+        x:DataType="vm:MainViewModel">
 
     <Design.DataContext>
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <Window.Styles>
+    <UserControl.Styles>
         <Style Selector="TextBlock.h1">
             <Setter Property="FontSize" Value="22" />
             <Setter Property="FontWeight" Value="SemiBold" />
@@ -79,9 +76,9 @@
         <Style Selector="Border.equipSlot.droptarget">
             <Setter Property="BorderBrush" Value="#48A0FF" />
         </Style>
-    </Window.Styles>
+    </UserControl.Styles>
 
-    <Window.DataTemplates>
+    <UserControl.DataTemplates>
         <DataTemplate DataType="vm:ItemTile" x:DataType="vm:ItemTile">
             <Border Classes="tile" Classes.exotic="{Binding IsExotic}" ToolTip.Tip="{Binding ToolTip}">
                 <Grid>
@@ -122,7 +119,7 @@
                 <TextBlock VerticalAlignment="Center" Text="{Binding Label}" />
             </StackPanel>
         </DataTemplate>
-    </Window.DataTemplates>
+    </UserControl.DataTemplates>
 
     <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="16">
 
@@ -142,10 +139,11 @@
                 <StackPanel Spacing="10">
                     <TextBlock Classes="h2" Margin="0" Text="Sign in to Bungie.net" />
                     <TextBlock TextWrapping="Wrap" Classes="dim"
-                               Text="Destiny Manager reads your characters and vault, and moves, equips and socket gear for you. Your sign-in is stored encrypted on this PC only." />
+                               Text="Destiny Manager reads your characters and vault, and moves, equips and socket gear for you." />
+                    <TextBlock TextWrapping="Wrap" Classes="dim" Text="{Binding SignInPrivacyNote}" />
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Classes="accent" Content="Sign in with Bungie" Command="{Binding SignInCommand}" />
-                        <Button Content="Sign in with my browser instead" Command="{Binding SignInWithBrowserCommand}" />
+                        <Button Content="Sign in with my browser instead" Command="{Binding SignInWithBrowserCommand}" IsVisible="{Binding IsDesktop}" />
                     </StackPanel>
                     <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowPasteBox}">
                         <TextBox Grid.Column="0" PlaceholderText="Paste the https://localhost:55555/auth/callback?code=... address here"
@@ -335,10 +333,10 @@
                                             <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Top" Margin="12,0,0,0">
                                                 <Button Classes="accent" HorizontalAlignment="Stretch" Content="Use this build"
                                                         ToolTip.Tip="Make this your active build. The Plan tab then shows the steps to set it up."
-                                                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).UseRecommendationCommand}"
+                                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).UseRecommendationCommand}"
                                                         CommandParameter="{Binding}" />
                                                 <Button HorizontalAlignment="Stretch" Content="View in DIM"
-                                                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenLinkCommand}"
+                                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenLinkCommand}"
                                                         CommandParameter="{Binding DimUrl}" />
                                             </StackPanel>
                                         </Grid>
@@ -433,7 +431,7 @@
                             <ComboBox Width="200" ItemsSource="{Binding RollsFilters}" SelectedItem="{Binding RollsFilter}" />
                             <Button Classes="accent" Content="Lock keepers" Command="{Binding LockKeepersCommand}"
                                     ToolTip.Tip="Lock every god roll and meta weapon you're keeping, so it can't be dismantled by accident" />
-                            <Button Content="Edit meta list" Command="{Binding OpenMetaListCommand}"
+                            <Button Content="Edit meta list" Command="{Binding OpenMetaListCommand}" IsVisible="{Binding IsDesktop}"
                                     ToolTip.Tip="Weapons named in this file are always kept. Weapons in this season's popular builds and your saved builds count automatically. Press Re-check after editing." />
                         </StackPanel>
                         <TextBlock Classes="dim" TextWrapping="Wrap"
@@ -578,7 +576,7 @@
                                             <Button Grid.Column="2" Margin="12,0,0,0" MinWidth="64" VerticalAlignment="Center" Content="Run"
                                                     IsVisible="{Binding CanRun}"
                                                     ToolTip.Tip="Do just this step (and any earlier step it depends on)"
-                                                    Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).RunStepCommand}"
+                                                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RunStepCommand}"
                                                     CommandParameter="{Binding}" />
                                         </Grid>
                                     </Border>
@@ -607,7 +605,7 @@
                                             </StackPanel>
                                             <Button Grid.Column="2" VerticalAlignment="Top" Content="Details"
                                                     IsVisible="{Binding Link, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                                    Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenLinkCommand}"
+                                                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenLinkCommand}"
                                                     CommandParameter="{Binding Link}" />
                                         </Grid>
                                     </Border>
@@ -710,4 +708,4 @@
 
         </Canvas>
     </Grid>
-</Window>
+</UserControl>

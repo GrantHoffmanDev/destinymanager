@@ -17,7 +17,6 @@ using DestinyManager.Core.Manifest;
 using DestinyManager.Core.Optimization;
 using DestinyManager.Core.Profile;
 using DestinyManager.Core.Wishlists;
-using DestinyManager.Login;
 using ManifestDb = DestinyManager.Core.Manifest.Manifest;
 
 namespace DestinyManager.App.ViewModels;
@@ -59,8 +58,7 @@ public partial class MainViewModel : ViewModelBase
                 var state = NewState();
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                     Status = "Your Bungie sign-in timed out (it lasts about an hour). Renewing it...");
-                return await BungieLoginWindow.GetAuthorizationCodeAsync(_api.BuildAuthorizeUrl(state), state,
-                    Path.Combine(AppConfig.DataDir, "WebView2"));
+                return await Platform.Current.SignInAsync(_api.BuildAuthorizeUrl(state), state);
             };
             IsSignedIn = _api.IsSignedIn;
             Status = IsSignedIn ? "Loading..." : "Sign in with your Bungie.net account to get started.";
@@ -91,6 +89,13 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial string NotesHeader { get; set; } = "Notes";
 
     public bool IsSignedOut => !IsSignedIn;
+
+    /// <summary>Desktop-only options (paste-a-link sign-in, editing a local file) are hidden on the website.</summary>
+    public bool IsDesktop => Platform.Current?.IsWeb != true;
+
+    public string SignInPrivacyNote => IsDesktop
+        ? "Your sign-in is stored encrypted on this PC only."
+        : "Your sign-in and settings stay in this browser only. Sign-ins last about an hour; when one runs out, a Bungie window opens and usually signs you straight back in.";
 
     [ObservableProperty] public partial SavedBuild? SelectedSavedBuild { get; set; }
 
@@ -318,7 +323,7 @@ public partial class MainViewModel : ViewModelBase
     static void OpenMetaList()
     {
         MetaWeaponList.Load(); // creates the file with instructions if it doesn't exist yet
-        Process.Start(new ProcessStartInfo(MetaWeaponList.FilePath) { UseShellExecute = true });
+        Platform.Current.OpenFile(MetaWeaponList.FilePath);
     }
 
     void ShowRolls()
@@ -514,6 +519,11 @@ public partial class MainViewModel : ViewModelBase
 
     public async Task InitializeAsync()
     {
+        if (_api is not null && Platform.Current?.TakePendingSignInCode() is { } code)
+        {
+            await FinishSignInAsync(code);
+            return;
+        }
         if (_api is null || !_api.IsSignedIn) return;
         await RunBusy(LoadEverythingAsync);
     }
@@ -594,11 +604,10 @@ public partial class MainViewModel : ViewModelBase
     {
         if (_api is null) return;
         _pendingState = NewState();
-        var dataFolder = Path.Combine(AppConfig.DataDir, "WebView2");
         try
         {
             Status = "Waiting for you to sign in to Bungie.net...";
-            var code = await BungieLoginWindow.GetAuthorizationCodeAsync(_api.BuildAuthorizeUrl(_pendingState), _pendingState, dataFolder);
+            var code = await Platform.Current.SignInAsync(_api.BuildAuthorizeUrl(_pendingState), _pendingState);
             if (code is null)
             {
                 Status = "Sign-in cancelled.";
@@ -617,7 +626,7 @@ public partial class MainViewModel : ViewModelBase
     {
         if (_api is null) return;
         _pendingState = NewState();
-        Process.Start(new ProcessStartInfo(_api.BuildAuthorizeUrl(_pendingState)) { UseShellExecute = true });
+        Platform.Current.OpenUrl(_api.BuildAuthorizeUrl(_pendingState));
         ShowPasteBox = true;
         Status = "After you approve, your browser will show an error page for localhost. Copy that page's full address and paste it below.";
     }
@@ -959,7 +968,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     static void OpenLink(string? url)
     {
-        if (!string.IsNullOrEmpty(url)) Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        if (!string.IsNullOrEmpty(url)) Platform.Current.OpenUrl(url);
     }
 
     // ------------------------------------------------------------ inventory tab (manual moves)

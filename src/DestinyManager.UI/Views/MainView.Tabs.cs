@@ -14,7 +14,7 @@ namespace DestinyManager.App.Views;
 /// a floating copy follows the mouse, the original fades, and a bar shows where it will land.
 /// Right-clicking a tab offers the same moves as menu items.
 /// </summary>
-public partial class MainWindow
+public partial class MainView
 {
     List<string> _defaultTabOrder = [];
     TabItem? _dragTab;

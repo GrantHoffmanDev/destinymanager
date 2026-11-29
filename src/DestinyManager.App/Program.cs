@@ -1,20 +1,22 @@
-﻿using Avalonia;
 using System;
+using Avalonia;
+using DestinyManager.App;
 
-namespace DestinyManager.App;
+namespace DestinyManager.Desktop;
 
 sealed class Program
 {
-    // Initialization code. Don't use any Avalonia, third-party APIs or any
-    // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
-    // yet and stuff might break.
+    // Don't use Avalonia or anything SynchronizationContext-dependent before AppMain is called.
     [STAThread]
-    public static void Main(string[] args) => BuildAvaloniaApp()
-        .StartWithClassicDesktopLifetime(args);
+    public static void Main(string[] args)
+    {
+        Platform.Current = new DesktopPlatform();
+        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    }
 
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
+        => AppBuilder.Configure<App.App>()
             .UsePlatformDetect()
 #if DEBUG
             .WithDeveloperTools()

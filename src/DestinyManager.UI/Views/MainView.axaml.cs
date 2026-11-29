@@ -8,7 +8,7 @@ using DestinyManager.App.ViewModels;
 
 namespace DestinyManager.App.Views;
 
-public partial class MainWindow : Window
+public partial class MainView : UserControl
 {
     const double DragThreshold = 8;
 
@@ -17,7 +17,7 @@ public partial class MainWindow : Window
     bool _dragging;
     Border? _hoverTarget;
 
-    public MainWindow()
+    public MainView()
     {
         InitializeComponent();
 
