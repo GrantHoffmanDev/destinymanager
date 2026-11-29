@@ -1,0 +1,58 @@
+﻿// Renders the real app window off-screen (with the signed-in user's live data) and saves a PNG
+// per tab, at a normal and a narrow window width, so the layout can be reviewed without a screen.
+// Read-only: it loads data but never presses Optimize, Lock or any other button that changes gear.
+// Usage: dotnet run --project tests/DestinyManager.UiShots -- <output folder>
+
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Threading;
+using DestinyManager.App;
+using DestinyManager.App.ViewModels;
+using DestinyManager.App.Views;
+
+var outDir = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "dm-shots");
+Directory.CreateDirectory(outDir);
+
+AppBuilder.Configure<App>()
+    .UseSkia()
+    .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+    .WithInterFont()
+    .SetupWithoutStarting();
+
+void Pump(Func<bool> done, TimeSpan timeout)
+{
+    var until = DateTime.UtcNow + timeout;
+    while (!done() && DateTime.UtcNow < until)
+    {
+        Dispatcher.UIThread.RunJobs();
+        Thread.Sleep(25);
+    }
+    Dispatcher.UIThread.RunJobs();
+}
+
+var vm = new MainViewModel();
+var window = new MainWindow { DataContext = vm, Width = 1280, Height = 860 };
+window.Show();
+
+var init = vm.InitializeAsync();
+Pump(() => init.IsCompleted, TimeSpan.FromMinutes(3));
+Pump(() => !vm.IsLoadingRecs && vm.Recommendations.Count > 0, TimeSpan.FromMinutes(2));
+Pump(() => false, TimeSpan.FromSeconds(4)); // let icons load
+Console.WriteLine("Status: " + vm.Status);
+
+var tabs = window.FindControl<TabControl>("MainTabs")!;
+foreach (var (width, label) in new[] { (1280.0, "wide"), (1100.0, "narrow") })
+{
+    window.Width = width;
+    for (var i = 0; i < tabs.ItemCount; i++)
+    {
+        tabs.SelectedIndex = i;
+        Pump(() => false, TimeSpan.FromMilliseconds(600));
+        var tag = (tabs.Items[i] as TabItem)?.Tag as string ?? i.ToString();
+        var frame = window.CaptureRenderedFrame();
+        var file = Path.Combine(outDir, $"{label}-{i:D2}-{tag}.png");
+        frame?.Save(file);
+        Console.WriteLine(file);
+    }
+}

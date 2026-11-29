@@ -1,0 +1,52 @@
+using System.Collections.ObjectModel;
+using DestinyManager.Core.Profile;
+
+namespace DestinyManager.App.ViewModels;
+
+/// <summary>One item icon in the Inventory tab.</summary>
+public sealed record ItemTile(OwnedItem Item, string? IconUrl, string Power, string ToolTip, bool IsExotic, string Badge = "")
+{
+    public bool HasBadge => Badge.Length > 0;
+}
+
+/// <summary>One meta build in the Recommendations tab.</summary>
+public sealed record RecRow(
+    DestinyManager.Core.Optimization.Recommendation Rec,
+    string Title,
+    string Subtitle,
+    string FitText,
+    string Advice,
+    string OwnedText,
+    string MissingText,
+    string? IconUrl)
+{
+    public bool HasMissing => MissingText.Length > 0;
+    public string DimUrl => Rec.Listing.DimUrl;
+}
+
+/// <summary>One weapon in the Rolls tab.</summary>
+public sealed record RollRow(string Name, string Detail, string Grade, string Verdict, string Advice, string? IconUrl, string Badge);
+
+/// <summary>Column header: a character or the vault.</summary>
+public sealed record InventoryColumn(string Title, string? EmblemUrl, string? CharacterId, double Width);
+
+/// <summary>One slot (bucket) for one character or the vault.</summary>
+public sealed class BucketCell
+{
+    public required uint BucketHash { get; init; }
+    public required string? CharacterId { get; init; }
+    public required double Width { get; init; }
+    public bool IsVault => CharacterId is null;
+    public bool IsCharacter => CharacterId is not null;
+    public ItemTile? Equipped { get; init; }
+    public bool HasEquipped => Equipped is not null;
+    public ObservableCollection<ItemTile> Items { get; } = [];
+}
+
+/// <summary>One row of the Inventory tab: a gear slot across every character, plus the vault (which fills the rest of the width).</summary>
+public sealed class BucketRow
+{
+    public required string Name { get; init; }
+    public ObservableCollection<BucketCell> Cells { get; } = [];
+    public BucketCell? Vault { get; set; }
+}

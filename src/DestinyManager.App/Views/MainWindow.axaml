@@ -1,0 +1,713 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DestinyManager.App.ViewModels"
+        xmlns:local="using:DestinyManager.App"
+        xmlns:opt="using:DestinyManager.Core.Optimization"
+        xmlns:prof="using:DestinyManager.Core.Profile"
+        xmlns:builds="using:DestinyManager.Core.Builds"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
+        x:Class="DestinyManager.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Width="1280" Height="860" MinWidth="1100" MinHeight="640"
+        Title="Destiny Manager">
+
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <Window.Styles>
+        <Style Selector="TextBlock.h1">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.h2">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,12,0,6" />
+        </Style>
+        <Style Selector="TextBlock.dim">
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="#14FFFFFF" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="10" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style Selector="Image.icon">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style Selector="Border.tile">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="Margin" Value="0,0,4,4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="#55FFFFFF" />
+            <Setter Property="Background" Value="#22000000" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Border.tile.exotic">
+            <Setter Property="BorderBrush" Value="#E8C84A" />
+        </Style>
+        <Style Selector="Border.tile.big">
+            <Setter Property="Width" Value="56" />
+            <Setter Property="Height" Value="56" />
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="Border.tile:pointerover">
+            <Setter Property="BorderBrush" Value="White" />
+        </Style>
+        <Style Selector="Border.cell">
+            <Setter Property="Background" Value="#10FFFFFF" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="MinHeight" Value="70" />
+        </Style>
+        <Style Selector="TabItem.tabdragging">
+            <Setter Property="Opacity" Value="0.3" />
+        </Style>
+        <Style Selector="Border.cell.droptarget">
+            <Setter Property="Background" Value="#3348A0FF" />
+        </Style>
+        <Style Selector="Border.equipSlot.droptarget">
+            <Setter Property="BorderBrush" Value="#48A0FF" />
+        </Style>
+    </Window.Styles>
+
+    <Window.DataTemplates>
+        <DataTemplate DataType="vm:ItemTile" x:DataType="vm:ItemTile">
+            <Border Classes="tile" Classes.exotic="{Binding IsExotic}" ToolTip.Tip="{Binding ToolTip}">
+                <Grid>
+                    <Image local:RemoteImage.Url="{Binding IconUrl}" Stretch="UniformToFill" />
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#CC000000" Padding="2,0">
+                        <TextBlock FontSize="10" Text="{Binding Power}" />
+                    </Border>
+                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#CC000000" Padding="2,0"
+                            IsVisible="{Binding HasBadge}">
+                        <TextBlock FontSize="11" FontWeight="Bold" Foreground="#E8C84A" Text="{Binding Badge}" />
+                    </Border>
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <!-- One Inventory-tab cell: a character's slot (big equipped square + spare items) or the vault's slot. -->
+        <DataTemplate DataType="vm:BucketCell" x:DataType="vm:BucketCell">
+            <Border Classes="cell" Width="{Binding Width}">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Border Grid.Column="0" Classes="equipSlot" IsVisible="{Binding IsCharacter}"
+                            Width="60" Height="60" Margin="0,0,8,0" VerticalAlignment="Top"
+                            BorderBrush="#33FFFFFF" BorderThickness="2" CornerRadius="4"
+                            ToolTip.Tip="Drop here to equip">
+                        <ContentControl Content="{Binding Equipped}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Items}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <DataTemplate DataType="vm:PickOption" x:DataType="vm:PickOption">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Image Width="24" Height="24" local:RemoteImage.Url="{Binding IconUrl}" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding Label}" />
+            </StackPanel>
+        </DataTemplate>
+    </Window.DataTemplates>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="16">
+
+        <!-- Top bar: title and account on the left, Sign out on the right -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <TextBlock Classes="h1" Text="Destiny Manager" />
+                <TextBlock Classes="dim" VerticalAlignment="Center" Text="{Binding AccountName}" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Sign out" Command="{Binding SignOutCommand}"
+                    IsVisible="{Binding IsSignedIn}" />
+        </Grid>
+
+        <!-- Sign-in panel (signed out) / build bar (signed in) -->
+        <StackPanel Grid.Row="1" Spacing="8" IsVisible="{Binding IsSignedOut}" Margin="0,0,0,12">
+            <Border Classes="card" Padding="16">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="h2" Margin="0" Text="Sign in to Bungie.net" />
+                    <TextBlock TextWrapping="Wrap" Classes="dim"
+                               Text="Destiny Manager reads your characters and vault, and moves, equips and socket gear for you. Your sign-in is stored encrypted on this PC only." />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="accent" Content="Sign in with Bungie" Command="{Binding SignInCommand}" />
+                        <Button Content="Sign in with my browser instead" Command="{Binding SignInWithBrowserCommand}" />
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowPasteBox}">
+                        <TextBox Grid.Column="0" PlaceholderText="Paste the https://localhost:55555/auth/callback?code=... address here"
+                                 Text="{Binding PastedRedirect}" />
+                        <Button Grid.Column="1" Margin="8,0,0,0" Content="Finish sign-in" Command="{Binding CompletePastedSignInCommand}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Spacing="8" IsVisible="{Binding IsSignedIn}" Margin="0,0,0,12">
+        <WrapPanel Orientation="Horizontal">
+            <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="Character" />
+            <ComboBox Width="190" Margin="0,0,16,0" ItemsSource="{Binding Characters}" SelectedItem="{Binding SelectedCharacter}"
+                      PlaceholderText="Character" ToolTip.Tip="The character the app plans for and equips">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="prof:CharacterInfo">
+                        <TextBlock Text="{Binding Display}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="Saved builds" />
+            <ComboBox Width="320" Margin="0,0,8,0" ItemsSource="{Binding VisibleSavedBuilds}" SelectedItem="{Binding SelectedSavedBuild}"
+                      PlaceholderText="{Binding SavedBuildsPlaceholder}"
+                      ToolTip.Tip="Builds for the selected character's class. Switch character to see your other builds.">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="builds:SavedBuild">
+                        <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Margin="0,0,8,0" Content="Remove" Command="{Binding RemoveSavedBuildCommand}"
+                    ToolTip.Tip="Delete the selected build from your saved list" />
+            <Button Content="Refresh inventory" Command="{Binding RefreshCommand}"
+                    ToolTip.Tip="Reload your characters, inventory and vault from Bungie" />
+            <Button Margin="8,0,0,0" Classes="accent" Content="Best of my gear" Command="{Binding BestOfMyGearCommand}"
+                    ToolTip.Tip="Re-picks and equips the best loadout from everything this character owns right now (gear, subclass, aspects, fragments and mods), guided by this season's popular builds" />
+        </WrapPanel>
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
+            <TextBox Grid.Column="0" PlaceholderText="Build link, e.g. https://dim.gg/fu2wzta/ILLEGAL-WARLOCK-BUILD" Text="{Binding BuildUrl}" />
+            <Button Grid.Column="1" Margin="8,0,0,0" Content="Import build" Command="{Binding ImportBuildCommand}" />
+            <Button Grid.Column="2" Margin="8,0,0,0" Content="Re-check" Command="{Binding RecalculateCommand}"
+                    ToolTip.Tip="Recalculate the plan from the inventory already loaded" />
+            <Button Grid.Column="3" Margin="8,0,0,0" Classes="accent" Content="Optimize now" Command="{Binding OptimizeNowCommand}"
+                    ToolTip.Tip="Applies the current build: reloads your inventory (so new gear and unlocks count), then moves, equips, sets subclass and mods, and locks everything in the Plan tab" />
+            <CheckBox Grid.Column="4" Margin="12,0,0,0" Content="Auto-apply" IsChecked="{Binding AutoApply}"
+                      ToolTip.Tip="Run the plan automatically whenever a build is imported or the inventory is refreshed" />
+        </Grid>
+        </StackPanel>
+
+        <!-- Main tabs -->
+        <TabControl x:Name="MainTabs" Grid.Row="2" IsVisible="{Binding IsSignedIn}">
+
+            <TabItem Tag="start" Header="Start here">
+                <ScrollViewer>
+                    <StackPanel Margin="0,8,8,8" Spacing="10" MaxWidth="900" HorizontalAlignment="Left">
+                        <TextBlock Classes="h1" Text="Get a strong loadout in one click" />
+                        <TextBlock TextWrapping="Wrap"
+                                   Text="New or coming back to Destiny? You don't need to research anything. The app looks at what's popular with players this season, compares it with the gear you own, and sets your character up for you." />
+
+                        <Border Classes="card" Padding="14">
+                            <StackPanel Spacing="8">
+                                <TextBlock FontWeight="SemiBold" Text="1. Pick your character (Character, at the top) and what you're playing" />
+                                <Grid ColumnDefinitions="Auto,Auto,*">
+                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0" Text="I'm playing" />
+                                    <ComboBox Grid.Column="1" Width="110" VerticalAlignment="Center" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding Mode}" />
+                                    <TextBlock Grid.Column="2" Classes="dim" Margin="14,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                                               Text="PvE = missions, strikes, raids and dungeons against the game. PvP = Crucible and Trials against other players." />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card" Padding="14">
+                            <StackPanel Spacing="6">
+                                <TextBlock FontWeight="SemiBold" Text="2. Here's what we picked for you" />
+                                <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding QuickTitle}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding QuickWhy}" TextWrapping="Wrap" />
+                                <TextBlock Classes="dim" Text="{Binding QuickGear}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Classes="card" Padding="14">
+                            <StackPanel Spacing="8">
+                                <TextBlock FontWeight="SemiBold" Text="3. Go to orbit or the Tower in game, then press the button" />
+                                <TextBlock Classes="dim" TextWrapping="Wrap"
+                                           Text="Bungie only lets apps swap gear when you're not in an activity. The app moves gear out of your vault, equips it, sets your subclass and mods, and locks your new gear." />
+                                <Button Classes="accent" FontSize="16" Padding="24,10" Content="Set it up for me" Command="{Binding SetMeUpCommand}" />
+                                <TextBlock Classes="dim" TextWrapping="Wrap"
+                                           Text="Tip: after you play and pick up new gear or unlock new aspects and fragments, press Best of my gear (at the top, next to Refresh inventory). It re-picks and equips the best loadout from everything you own at that moment." />
+                                <ItemsControl ItemsSource="{Binding QuickResults}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock Margin="0,3" Text="{Binding}" TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Classes="h2" Text="Words you'll see in this app" />
+                        <TextBlock TextWrapping="Wrap" LineHeight="22"
+                                   Text="God roll: a weapon whose random perks are the ones players agree are best.&#10;Meta: gear lots of players are using right now because it's strong this season.&#10;Infuse: feed a higher-level item into a lower-level one so the one you like becomes stronger. You do this in game.&#10;Dismantle: break down an item you don't need for materials. You do this in game.&#10;Exotic: a rare item with a unique ability (gold border). You can wear one exotic weapon and one exotic armor piece at a time.&#10;Mods: small upgrades you slot into armor. Each piece has limited energy for them.&#10;Aspects and fragments: the parts of your subclass you choose to change how your abilities work." />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Tag="inventory" Header="Inventory">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="0,8,0,8">
+                        <TextBox Grid.Column="0" Width="260" VerticalAlignment="Center" PlaceholderText="Search the vault (name or type)" Text="{Binding VaultFilter}" />
+                        <TextBlock Grid.Column="1" Classes="dim" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Text="Drag gear onto a character or the vault to move it. Drop it on a character's big slot to equip it. Double-click to equip on the selected character." />
+                    </Grid>
+                    <!-- Characters get fixed-width columns; the vault fills the rest, so nothing runs off screen. -->
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,0,10,0">
+                            <Grid ColumnDefinitions="96,Auto,*" Margin="0,0,0,6">
+                                <ItemsControl Grid.Column="1" ItemsSource="{Binding InventoryColumns}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:InventoryColumn">
+                                            <StackPanel Width="{Binding Width}" Margin="0,0,8,0" Orientation="Horizontal" Spacing="8">
+                                                <Image Width="32" Height="32" local:RemoteImage.Url="{Binding EmblemUrl}" />
+                                                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Title}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" FontWeight="SemiBold" Text="Vault" />
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding InventoryRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:BucketRow">
+                                        <Grid ColumnDefinitions="96,Auto,*" Margin="0,0,0,8">
+                                            <TextBlock Grid.Column="0" VerticalAlignment="Center" Classes="dim" Text="{Binding Name}" TextWrapping="Wrap" />
+                                            <ItemsControl Grid.Column="1" ItemsSource="{Binding Cells}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                            </ItemsControl>
+                                            <ContentControl Grid.Column="2" Content="{Binding Vault}"
+                                                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <TabItem Tag="recommended" Header="Recommended builds">
+                <Grid RowDefinitions="Auto,Auto,*">
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Margin="0,8,0,4">
+                        <TextBlock VerticalAlignment="Center" Text="I'm playing" />
+                        <ComboBox Width="110" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding Mode}"
+                                  ToolTip.Tip="PvE = activities against the game (strikes, raids, dungeons). PvP = against other players (Crucible, Trials). Also changes which god rolls the Rolls tab looks for." />
+                        <ComboBox Width="170" ItemsSource="{Binding RecClassOptions}" SelectedItem="{Binding RecClass}" />
+                        <Button Content="Find builds" Command="{Binding FindBuildsCommand}"
+                                ToolTip.Tip="Fetch the latest popular builds now (they also update automatically every 12 hours)" />
+                        <ProgressBar Width="80" IsIndeterminate="True" IsVisible="{Binding IsLoadingRecs}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Classes="dim" Margin="0,0,0,8" TextWrapping="Wrap"
+                               Text="{Binding RecsInfo}" />
+                    <ScrollViewer Grid.Row="2">
+                        <ItemsControl Margin="0,0,8,8" ItemsSource="{Binding Recommendations}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RecRow">
+                                    <Border Classes="card">
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                            <Image Grid.Column="0" Classes="icon" Width="56" Height="56" local:RemoteImage.Url="{Binding IconUrl}" />
+                                            <StackPanel Grid.Column="1" Spacing="3">
+                                                <TextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding Title}" />
+                                                <TextBlock Classes="dim" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+                                                <TextBlock FontWeight="SemiBold" Text="{Binding FitText}" />
+                                                <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="dim" Text="{Binding OwnedText}" TextWrapping="Wrap" />
+                                                <TextBlock Foreground="#F0A060" Text="{Binding MissingText}" TextWrapping="Wrap" IsVisible="{Binding HasMissing}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Top" Margin="12,0,0,0">
+                                                <Button Classes="accent" HorizontalAlignment="Stretch" Content="Use this build"
+                                                        ToolTip.Tip="Make this your active build. The Plan tab then shows the steps to set it up."
+                                                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).UseRecommendationCommand}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button HorizontalAlignment="Stretch" Content="View in DIM"
+                                                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenLinkCommand}"
+                                                        CommandParameter="{Binding DimUrl}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <TabItem Tag="editor" Header="Loadout editor">
+                <Grid RowDefinitions="Auto,Auto,*">
+                    <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,8,0,4">
+                        <WrapPanel.Styles>
+                            <Style Selector="WrapPanel > :is(Control)">
+                                <Setter Property="Margin" Value="0,0,8,6" />
+                            </Style>
+                        </WrapPanel.Styles>
+                        <TextBox Width="300" PlaceholderText="Loadout name" Text="{Binding Editor.Name}" />
+                        <Button Content="Start from current gear" Command="{Binding Editor.StartFromCurrentCommand}"
+                                ToolTip.Tip="Fill every slot with what the selected character has equipped" />
+                        <Button Content="Start from active build" Command="{Binding EditActiveBuildCommand}"
+                                ToolTip.Tip="Load the build selected in Saved builds, using the copies the plan picked" />
+                        <Button Content="Clear" Command="{Binding Editor.StartEmptyCommand}" />
+                        <Button Classes="accent" Content="Save loadout" Command="{Binding Editor.SaveCommand}"
+                                ToolTip.Tip="Save to Saved builds and make it the active build" />
+                    </WrapPanel>
+                    <TextBlock Grid.Row="1" Classes="dim" Margin="0,0,0,8" TextWrapping="Wrap" Text="{Binding Editor.Info}" />
+                    <ScrollViewer Grid.Row="2">
+                        <StackPanel Margin="0,0,8,8">
+                            <TextBlock Classes="h2" Text="Subclass" />
+                            <ComboBox Width="420" ItemsSource="{Binding Editor.SubclassOptions}" SelectedItem="{Binding Editor.SelectedSubclass}"
+                                      PlaceholderText="Choose a subclass" />
+                            <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Editor.SubclassSockets}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:EditorSocket">
+                                        <StackPanel Width="300" Margin="0,0,10,8" Spacing="2">
+                                            <TextBlock Classes="dim" Text="{Binding Label}" />
+                                            <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Classes="h2" Text="Gear and armor mods" />
+                            <ItemsControl ItemsSource="{Binding Editor.Slots}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:EditorSlot">
+                                        <Border Classes="card">
+                                            <StackPanel Spacing="6">
+                                                <Grid ColumnDefinitions="130,*">
+                                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Name}" />
+                                                    <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" MaxDropDownHeight="500"
+                                                              ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" />
+                                                </Grid>
+                                                <ItemsControl Margin="130,0,0,0" ItemsSource="{Binding Mods}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:EditorSocket">
+                                                            <StackPanel Width="290" Margin="0,0,10,4" Spacing="2">
+                                                                <TextBlock Classes="dim" Text="{Binding Label}" />
+                                                                <ComboBox HorizontalAlignment="Stretch" MaxDropDownHeight="500"
+                                                                          ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <TabItem Tag="rolls" Header="{Binding RollsHeader}">
+                <Grid RowDefinitions="Auto,*">
+                    <StackPanel Grid.Row="0" Spacing="6" Margin="0,8,0,8">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <ComboBox Width="200" ItemsSource="{Binding RollsFilters}" SelectedItem="{Binding RollsFilter}" />
+                            <Button Classes="accent" Content="Lock keepers" Command="{Binding LockKeepersCommand}"
+                                    ToolTip.Tip="Lock every god roll and meta weapon you're keeping, so it can't be dismantled by accident" />
+                            <Button Content="Edit meta list" Command="{Binding OpenMetaListCommand}"
+                                    ToolTip.Tip="Weapons named in this file are always kept. Weapons in this season's popular builds and your saved builds count automatically. Press Re-check after editing." />
+                        </StackPanel>
+                        <TextBlock Classes="dim" TextWrapping="Wrap"
+                                   Text="Every weapon you own, graded against the community god-roll list for your mode (PvE or PvP). ★ God roll: keep it.  ↑ Infusion fuel: use it to level up a weapon you're keeping.  ✕ Dismantle: safe to break down in game." />
+                    </StackPanel>
+                    <ScrollViewer Grid.Row="1">
+                        <ItemsControl Margin="0,0,8,8" ItemsSource="{Binding Rolls}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RollRow">
+                                    <Border Classes="card">
+                                        <Grid ColumnDefinitions="Auto,*,170">
+                                            <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                                                <TextBlock Classes="dim" Text="{Binding Detail}" />
+                                                <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                                <TextBlock HorizontalAlignment="Right" FontWeight="SemiBold" Text="{Binding Verdict}" />
+                                                <TextBlock HorizontalAlignment="Right" Classes="dim" Text="{Binding Grade}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <TabItem Tag="loadout" Header="Loadout">
+                <ScrollViewer>
+                    <StackPanel Margin="0,8,8,8">
+                        <TextBlock Classes="h1" Text="{Binding BuildName}" />
+                        <TextBlock Classes="dim" Text="{Binding BuildDetail}" TextWrapping="Wrap" />
+
+                        <Border Classes="card" Margin="0,10,0,0" IsVisible="{Binding HasBuildExplanation}">
+                            <StackPanel Spacing="4">
+                                <TextBlock FontWeight="SemiBold" Text="Why the app picked these (from this season's popular builds)" />
+                                <ItemsControl ItemsSource="{Binding BuildExplanation}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock Margin="0,2" TextWrapping="Wrap" Text="{Binding StringFormat='• {0}'}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Classes="h2" Text="Gear" />
+                        <ItemsControl ItemsSource="{Binding Slots}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SlotRow">
+                                    <Border Classes="card">
+                                        <Grid ColumnDefinitions="Auto,160,*,Auto">
+                                            <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Classes="dim" Text="{Binding Slot}" />
+                                                <TextBlock Text="{Binding Marker}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                <TextBlock FontWeight="SemiBold" Text="{Binding Wanted}" />
+                                                <TextBlock Classes="dim" Text="{Binding Have, StringFormat='Using: {0}'}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="{Binding Status}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Classes="h2" Text="Subclass: abilities, aspects and fragments" />
+                        <ItemsControl ItemsSource="{Binding SubclassChoices}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SubclassRow">
+                                    <Border Classes="card" Margin="0,0,6,6" Width="260">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Classes="dim" Text="{Binding Group}" />
+                                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                                <TextBlock Foreground="OrangeRed" Text="{Binding Marker}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Classes="h2" Text="Artifact perks (pick these in game)" />
+                        <ItemsControl ItemsSource="{Binding ArtifactPerks}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SubclassRow">
+                                    <Border Classes="card" Margin="0,0,6,6" Width="260">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
+                                            <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Name}" TextWrapping="Wrap" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Classes="h2" Text="Armor mods" />
+                        <ItemsControl ItemsSource="{Binding Mods}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock Margin="0,2" Text="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Tag="plan" Header="{Binding PlanHeader}">
+                <ScrollViewer>
+                    <StackPanel Margin="0,8,8,8">
+                        <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Everything the app will do when you press Optimize now, in order. Your character must be in orbit or a social space for equips to work." />
+                        <ItemsControl ItemsSource="{Binding Actions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ActionRow">
+                                    <Border Classes="card">
+                                        <Grid ColumnDefinitions="*,90,Auto">
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="dim" Text="{Binding Result}" TextWrapping="Wrap"
+                                                           IsVisible="{Binding Result, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Text="{Binding StatusText}" />
+                                            <Button Grid.Column="2" Margin="12,0,0,0" MinWidth="64" VerticalAlignment="Center" Content="Run"
+                                                    IsVisible="{Binding CanRun}"
+                                                    ToolTip.Tip="Do just this step (and any earlier step it depends on)"
+                                                    Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).RunStepCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Tag="farm" Header="{Binding FarmHeader}">
+                <ScrollViewer>
+                    <StackPanel Margin="0,8,8,8">
+                        <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Gear the build needs that you don't have, or don't have a good roll of, and where it comes from." />
+                        <ItemsControl ItemsSource="{Binding Farm}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="opt:FarmEntry">
+                                    <Border Classes="card">
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                            <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock FontWeight="SemiBold" Text="{Binding Item}" />
+                                                <TextBlock Classes="dim" Text="{Binding Reason}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Where}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <Button Grid.Column="2" VerticalAlignment="Top" Content="Details"
+                                                    IsVisible="{Binding Link, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                    Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenLinkCommand}"
+                                                    CommandParameter="{Binding Link}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Tag="dismantle" Header="{Binding DismantleHeader}">
+                <ScrollViewer>
+                    <StackPanel Margin="0,8,8,8">
+                        <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Unlocked gear in this character's inventory that you can let go. Bungie doesn't let apps dismantle, so do these in game. Locked items and build gear are never listed." />
+                        <ItemsControl ItemsSource="{Binding Dismantle}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:DismantleRow">
+                                    <Border Classes="card">
+                                        <Grid ColumnDefinitions="Auto,*,90">
+                                            <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock FontWeight="SemiBold">
+                                                    <Run Text="{Binding Name}" />
+                                                    <Run Text="  " />
+                                                    <Run Text="{Binding Power}" />
+                                                </TextBlock>
+                                                <TextBlock Classes="dim" Text="{Binding Type}" />
+                                                <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" HorizontalAlignment="Right" FontWeight="SemiBold" Text="{Binding Kind}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Tag="infuse" Header="{Binding InfuseHeader}">
+                <ScrollViewer>
+                    <StackPanel Margin="0,8,8,8">
+                        <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Higher-power gear on your characters that can level up your build gear and keepers. Infusion has to be done in game." />
+                        <ItemsControl ItemsSource="{Binding Infuse}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:InfuseRow">
+                                    <Border Classes="card">
+                                        <Grid ColumnDefinitions="Auto,Auto,*">
+                                            <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding TargetIcon}" />
+                                            <Image Grid.Column="1" Classes="icon" local:RemoteImage.Url="{Binding FuelIcon}" />
+                                            <StackPanel Grid.Column="2" Spacing="2">
+                                                <TextBlock FontWeight="SemiBold" Text="{Binding Target}" />
+                                                <TextBlock Text="{Binding Note}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Tag="notes" Header="{Binding NotesHeader}">
+                <ScrollViewer>
+                    <ItemsControl Margin="0,8,8,8" ItemsSource="{Binding Notes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Border Classes="card">
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- Status bar -->
+        <Grid Grid.Row="3" ColumnDefinitions="Auto,*" Margin="0,10,0,0">
+            <ProgressBar Grid.Column="0" Width="80" Margin="0,0,10,0" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+            <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" />
+        </Grid>
+
+        <!-- Drag ghost for the Inventory tab (never hit-tested, so drops see what's underneath) -->
+        <Canvas x:Name="DragLayer" Grid.Row="0" Grid.RowSpan="4" IsHitTestVisible="False">
+            <Border x:Name="DragGhost" IsVisible="False" Width="48" Height="48" Opacity="0.8"
+                    BorderBrush="White" BorderThickness="1" CornerRadius="4">
+                <Image x:Name="DragGhostImage" />
+            </Border>
+            <!-- Tab being dragged: a floating copy of the tab that follows the mouse -->
+            <Border x:Name="TabGhost" IsVisible="False" Padding="14,8" CornerRadius="6"
+                    Background="#E6304A6E" BorderBrush="#48A0FF" BorderThickness="1" BoxShadow="0 4 12 0 #80000000">
+                <TextBlock x:Name="TabGhostText" FontWeight="SemiBold" Foreground="White" />
+            </Border>
+            <!-- Where the tab will land -->
+            <Border x:Name="TabDropBar" IsVisible="False" Width="4" CornerRadius="2" Background="#48A0FF" />
+
+        </Canvas>
+    </Grid>
+</Window>

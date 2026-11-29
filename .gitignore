@@ -1,0 +1,26 @@
+# Secrets: your Bungie API key and client secret. Never commit these.
+.env
+.env.*
+!.env.example
+
+# Sign-in tokens and app data (portable mode writes these next to the exe)
+Data/
+tokens.bin
+
+# .NET build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+
+# Portable package output (publish it as a GitHub Release instead)
+Release/
+publish/
+
+# OS clutter
+Thumbs.db
+Desktop.ini
+.DS_Store
