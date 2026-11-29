@@ -837,7 +837,7 @@ public partial class MainViewModel : ViewModelBase
             .Select(b => b.plan)
             .ToList();
         return BestGearPlanner.Build(_profile!, _manifest!, _wishlist, ch, MetaUsage(ch.ClassType),
-            $"Best of my gear: {ch.ClassName} (auto-updates)", $"live:best:{ch.Id}", metaForClass);
+            $"Best of my gear: {ch.ClassName}, {Mode} (auto-updates)", $"live:best:{ch.Id}", metaForClass);
     }
 
     /// <summary>Choose what "Set it up for me" will do for the selected character and mode.</summary>
@@ -1225,8 +1225,8 @@ public partial class MainViewModel : ViewModelBase
             var done = ran.Count(a => a.Status == ActionStatus.Done);
             var failed = ran.Count(a => a.Status == ActionStatus.Failed);
             Status = ran.Count == 0
-                ? $"Your {ch.ClassName} already has the best of your gear equipped. " + Summary()
-                : $"Best of my gear: {done} of {ran.Count} steps done" + (failed > 0 ? $", {failed} failed (see Notes; most often that's from being in an activity). " : ". ") +
+                ? $"Your {ch.ClassName} already has the best of your gear for {Mode} equipped. " + Summary()
+                : $"Best of my gear ({Mode}, {ch.ClassName}): {done} of {ran.Count} steps done" + (failed > 0 ? $", {failed} failed (see Notes; most often that's from being in an activity). " : ". ") +
                   "The Loadout tab explains each pick; Infuse and Farm show what to do next.";
         });
     }

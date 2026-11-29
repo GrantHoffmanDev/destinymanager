@@ -288,8 +288,10 @@
                     ToolTip.Tip="Delete the selected build from your saved list" />
             <Button Content="Refresh inventory" Command="{Binding RefreshCommand}"
                     ToolTip.Tip="Reload your characters, inventory and vault from Bungie" />
+            <ComboBox Margin="8,0,0,0" Width="90" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding Mode}"
+                      ToolTip.Tip="What you're playing. Best of my gear, Start here, Recommended builds and the Rolls tab all follow this. PvE = activities against the game; PvP = Crucible, Trials and Iron Banner." />
             <Button Margin="8,0,0,0" Classes="accent" Content="Best of my gear" Command="{Binding BestOfMyGearCommand}"
-                    ToolTip.Tip="Re-picks and equips the best loadout from everything this character owns right now (gear, subclass, aspects, fragments and mods), guided by this season's popular builds" />
+                    ToolTip.Tip="Re-picks and equips the best loadout from everything this character owns right now (gear, subclass, aspects, fragments and mods), guided by this week's popular builds for the mode on the left (PvE or PvP) and this character's class" />
         </WrapPanel>
         <DockPanel>
             <WrapPanel Classes="buildButtons" Orientation="Horizontal">
