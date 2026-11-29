@@ -36,6 +36,9 @@ public static class PvpMetaCollector
         public int BuildsPerClass { get; init; } = 8;
         public int MinPlayersPerBuild { get; init; } = 2;
         public int Concurrency { get; init; } = 8;
+
+        /// <summary>Collection stops early (with what it has) after this long, so it can never hold up the website.</summary>
+        public TimeSpan TimeBudget { get; init; } = TimeSpan.FromMinutes(6);
     }
 
     public sealed record Result(List<MetaBuildListing> Listings, Dictionary<string, string> Loadouts, string Summary);
@@ -56,7 +59,8 @@ public static class PvpMetaCollector
         IProgress<string>? progress, Options? options = null, CancellationToken ct = default)
     {
         options ??= new Options();
-        var api = new Api(http, apiKey, options.Concurrency);
+        var deadline = DateTime.UtcNow + options.TimeBudget;
+        var api = new Api(http, apiKey, options.Concurrency, deadline);
         var since = DateTimeOffset.UtcNow - Window;
 
         // 1. Starting players: last run's strong players, topped up from a few freshly found PvP matches.
@@ -76,7 +80,9 @@ public static class PvpMetaCollector
         var queue = new Queue<Player>(seeds.DistinctBy(p => p.CharacterId));
         var visited = new HashSet<string>();
         var lookups = 0;
-        while (queue.Count > 0 && matches.Count < options.TargetMatches && lookups < options.MaxHistoryLookups)
+        // Leave a third of the time for reading loadouts.
+        var snowballUntil = DateTime.UtcNow + options.TimeBudget * 0.6;
+        while (queue.Count > 0 && matches.Count < options.TargetMatches && lookups < options.MaxHistoryLookups && DateTime.UtcNow < snowballUntil)
         {
             var batch = new List<Player>();
             while (batch.Count < options.Concurrency * 2 && queue.Count > 0)
@@ -165,7 +171,7 @@ public static class PvpMetaCollector
             }
         }
 
-        var summary = $"{matches.Count} PvP matches, {ratings.Count} characters rated, {loadouts.Count} loadouts read, {listings.Count} builds";
+        var summary = $"{matches.Count} PvP matches, {ratings.Count} characters rated, {loadouts.Count} loadouts read, {listings.Count} builds ({api.Stats})";
         progress?.Report("PvP: " + summary);
         return new Result(listings, files, summary);
     }
@@ -345,37 +351,47 @@ public static class PvpMetaCollector
     }
 
     /// <summary>Bungie GETs with an API key, limited concurrency and a retry; returns Response, or null on any error.</summary>
-    sealed class Api(HttpClient http, string apiKey, int concurrency)
+    sealed class Api(HttpClient http, string apiKey, int concurrency, DateTime deadline)
     {
+        static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(20);
         readonly SemaphoreSlim _gate = new(concurrency);
+        int _requests, _failures;
+
+        public string Stats => $"{_requests} requests, {_failures} failed";
 
         public async Task<JsonElement?> GetAsync(string url, CancellationToken ct)
         {
+            if (DateTime.UtcNow > deadline) return null; // out of time: everything after this is skipped
             await _gate.WaitAsync(ct);
             try
             {
-                for (var attempt = 0; attempt < 3; attempt++)
+                for (var attempt = 0; attempt < 3 && DateTime.UtcNow < deadline; attempt++)
                 {
+                    Interlocked.Increment(ref _requests);
                     try
                     {
+                        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        timeout.CancelAfter(RequestTimeout);
                         using var req = new HttpRequestMessage(HttpMethod.Get, url);
                         req.Headers.Add("X-API-Key", apiKey);
-                        using var res = await http.SendAsync(req, ct);
+                        using var res = await http.SendAsync(req, timeout.Token);
                         if ((int)res.StatusCode is 429 or >= 500)
                         {
+                            Interlocked.Increment(ref _failures);
                             await Task.Delay(1000 * (attempt + 1), ct);
                             continue;
                         }
-                        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
+                        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(timeout.Token));
                         var root = doc.RootElement;
                         if (root.TryGetProperty("ThrottleSeconds", out var t) && t.GetInt32() > 0)
-                            await Task.Delay(TimeSpan.FromSeconds(t.GetInt32()), ct);
+                            await Task.Delay(TimeSpan.FromSeconds(Math.Min(t.GetInt32(), 10)), ct);
                         return root.TryGetProperty("ErrorCode", out var c) && c.GetInt32() == 1 && root.TryGetProperty("Response", out var r)
                             ? r.Clone()
                             : null;
                     }
-                    catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !ct.IsCancellationRequested)
+                    catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException && !ct.IsCancellationRequested)
                     {
+                        Interlocked.Increment(ref _failures);
                         await Task.Delay(500, ct);
                     }
                 }
