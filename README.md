@@ -36,8 +36,8 @@ Open **[granthoffmandev.github.io/destinymanager](https://granthoffmandev.github
 Nothing to download. It's the same app as the Windows version, running in your browser. Your sign-in and settings
 stay in that browser only.
 
-On the website, build links only work for this season's popular builds, because browsers block reading other sites.
-The desktop app can import any dim.gg or builders.gg link.
+On the website, paste a dim.gg link or a builders.gg build page to import a build. Other sites only work in the
+desktop app, because browsers block websites from reading other sites.
 
 ## Download and run (no install)
 

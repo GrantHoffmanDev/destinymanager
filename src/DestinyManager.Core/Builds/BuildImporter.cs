@@ -65,17 +65,18 @@ public static partial class BuildImporter
         if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) url = "https://" + url;
 
         var json = ExtractLoadoutJson(url);
-        if (json is null && Config.AppConfig.MirrorBaseUrl is not null)
+        if (json is null && ShareIdIn().Match(url) is { Success: true } id)
         {
-            // Web version: browsers can't read dim.gg or builders.gg pages, so only this season's
-            // popular builds (copied by the GitHub Action) can be imported by link.
-            var id = ShareIdIn().Match(url);
-            json = id.Success ? await MetaBuildSource.GetMirroredLoadoutAsync(http, id.Groups[1].Value, ct) : null;
-            if (json is null)
-                throw new InvalidOperationException(
-                    "On the website, build links only work for this season's popular builds (your browser blocks reading other sites). " +
-                    "Pick one from Recommended builds, make your own in the Loadout editor, or use the desktop app for any link.");
+            // dim.gg and builders.gg links carry a DIM share id: read it from DIM's API, which
+            // (unlike the dim.gg page) any website is allowed to read.
+            json = await GetDimShareAsync(http, id.Groups[1].Value, ct);
+            if (json is null && Config.AppConfig.MirrorBaseUrl is not null)
+                json = await MetaBuildSource.GetMirroredLoadoutAsync(http, id.Groups[1].Value, ct);
         }
+        if (json is null && Config.AppConfig.MirrorBaseUrl is not null)
+            throw new InvalidOperationException(
+                "Couldn't read that build. On the website, paste a dim.gg link (or a builders.gg build page); " +
+                "your browser blocks reading other sites. The desktop app can read any build page.");
         if (json is null)
         {
             var html = await http.GetStringAsync(url, ct);
@@ -91,6 +92,25 @@ public static partial class BuildImporter
             throw new InvalidOperationException("Couldn't find DIM loadout data at that link. Use a dim.gg share link, or a build page that links to one.");
 
         return Parse(json, manifest, url);
+    }
+
+    /// <summary>A dim.gg share's loadout JSON from DIM's public API, or null if it can't be read.</summary>
+    static async Task<string?> GetDimShareAsync(HttpClient http, string shareId, CancellationToken ct)
+    {
+        try
+        {
+            // A plain GET with no extra headers, so browsers allow it without a CORS preflight.
+            using var res = await http.GetAsync($"https://api.destinyitemmanager.com/loadout_share?shareId={Uri.EscapeDataString(shareId)}", ct);
+            if (!res.IsSuccessStatusCode) return null;
+            using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
+            return doc.RootElement.TryGetProperty("loadout", out var loadout) && loadout.ValueKind == JsonValueKind.Object
+                ? loadout.GetRawText()
+                : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            return null; // fall back to reading the page (desktop) or the website's copy
+        }
     }
 
     internal static string? ExtractLoadoutJson(string text)
