@@ -77,6 +77,39 @@
             <Setter Property="BorderBrush" Value="#48A0FF" />
         </Style>
 
+        <!-- Sign-in screen -->
+        <Style Selector="Border.welcome">
+            <Setter Property="Background" Value="#1AFFFFFF" />
+            <Setter Property="BorderBrush" Value="#22FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="32,28" />
+            <Setter Property="MaxWidth" Value="480" />
+            <Setter Property="BoxShadow" Value="0 8 32 0 #66000000" />
+        </Style>
+        <Style Selector="Grid#Root.narrow Border.welcome">
+            <Setter Property="Padding" Value="20,22" />
+        </Style>
+        <Style Selector="TextBlock.welcomeTitle">
+            <Setter Property="FontSize" Value="30" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="Button.signIn">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Padding" Value="0,12" />
+        </Style>
+        <Style Selector="Button.link">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="#7CC4FF" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.link:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+
         <!-- Wide layout (desktop and big browser windows) -->
         <Style Selector="Grid#Root">
             <Setter Property="Margin" Value="16" />
@@ -86,8 +119,16 @@
             <Setter Property="Margin" Value="0,0,16,0" />
         </Style>
         <Style Selector="ComboBox.buildPick">
-            <Setter Property="Width" Value="320" />
+            <Setter Property="Width" Value="280" />
             <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style Selector="WrapPanel.buildPickers">
+            <Setter Property="DockPanel.Dock" Value="Left" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style Selector="Grid#Root.narrow WrapPanel.buildPickers">
+            <Setter Property="DockPanel.Dock" Value="Top" />
+            <Setter Property="Margin" Value="0,0,0,8" />
         </Style>
         <Style Selector="WrapPanel.buildButtons">
             <Setter Property="DockPanel.Dock" Value="Right" />
@@ -141,7 +182,7 @@
             <Setter Property="Width" Value="150" />
         </Style>
         <Style Selector="Grid#Root.narrow ComboBox.buildPick">
-            <Setter Property="Width" Value="190" />
+            <Setter Property="Width" Value="250" />
         </Style>
         <Style Selector="Grid#Root.narrow WrapPanel.buildButtons">
             <Setter Property="DockPanel.Dock" Value="Bottom" />
@@ -238,7 +279,7 @@
     <Grid x:Name="Root" RowDefinitions="Auto,Auto,*,Auto">
 
         <!-- Top bar: title and account on the left, Sign out on the right -->
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12" IsVisible="{Binding IsSignedIn}">
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                 <TextBlock Classes="h1" Text="Destiny Manager" />
                 <TextBlock Classes="dim" VerticalAlignment="Center" Text="{Binding AccountName}" />
@@ -248,27 +289,65 @@
         </Grid>
 
         <!-- Sign-in panel (signed out) / build bar (signed in) -->
-        <StackPanel Grid.Row="1" Spacing="8" IsVisible="{Binding IsSignedOut}" Margin="0,0,0,12">
-            <Border Classes="card" Padding="16">
-                <StackPanel Spacing="10">
-                    <TextBlock Classes="h2" Margin="0" Text="Sign in to Bungie.net" />
-                    <TextBlock TextWrapping="Wrap" Classes="dim"
-                               Text="Destiny Manager reads your characters and vault, and moves, equips and socket gear for you." />
-                    <TextBlock TextWrapping="Wrap" Classes="dim" Text="{Binding SignInPrivacyNote}" />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Classes="accent" Content="Sign in with Bungie" Command="{Binding SignInCommand}" />
-                        <Button Content="Sign in with my browser instead" Command="{Binding SignInWithBrowserCommand}" IsVisible="{Binding IsDesktop}" />
+        <!-- Sign-in screen (signed out): a centered welcome card -->
+        <ScrollViewer Grid.Row="0" Grid.RowSpan="3" IsVisible="{Binding IsSignedOut}">
+            <Border Classes="welcome" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,24">
+                <StackPanel Spacing="18">
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="welcomeTitle" HorizontalAlignment="Center" Text="Destiny Manager" />
+                        <TextBlock Classes="dim" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="15"
+                                   Text="A strong Destiny 2 loadout from the gear you already own. No research needed." />
                     </StackPanel>
-                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowPasteBox}">
-                        <TextBox Grid.Column="0" PlaceholderText="Paste the https://localhost:55555/auth/callback?code=... address here"
-                                 Text="{Binding PastedRedirect}" />
-                        <Button Grid.Column="1" Margin="8,0,0,0" Content="Finish sign-in" Command="{Binding CompletePastedSignInCommand}" />
-                    </Grid>
+
+                    <Border Height="1" Background="#22FFFFFF" />
+
+                    <StackPanel Spacing="10">
+                        <StackPanel.Styles>
+                            <Style Selector="TextBlock.tick">
+                                <Setter Property="Foreground" Value="#7CC4FF" />
+                                <Setter Property="FontWeight" Value="Bold" />
+                                <Setter Property="Margin" Value="0,0,10,0" />
+                            </Style>
+                        </StackPanel.Styles>
+                        <DockPanel>
+                            <TextBlock Classes="tick" Text="✓" />
+                            <TextBlock TextWrapping="Wrap" Text="Finds this week's popular builds for your class, for PvE or PvP" />
+                        </DockPanel>
+                        <DockPanel>
+                            <TextBlock Classes="tick" Text="✓" />
+                            <TextBlock TextWrapping="Wrap" Text="Equips weapons, armor, subclass, aspects, fragments and mods for you" />
+                        </DockPanel>
+                        <DockPanel>
+                            <TextBlock Classes="tick" Text="✓" />
+                            <TextBlock TextWrapping="Wrap" Text="Tells you what to keep, dismantle, infuse and go get" />
+                        </DockPanel>
+                    </StackPanel>
+
+                    <StackPanel Spacing="8">
+                        <Button Classes="accent signIn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Content="Sign in with Bungie" Command="{Binding SignInCommand}" />
+                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Content="Sign in with my browser instead" Command="{Binding SignInWithBrowserCommand}" IsVisible="{Binding IsDesktop}" />
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowPasteBox}">
+                            <TextBox Grid.Column="0" PlaceholderText="Paste the https://localhost:55555/auth/callback?code=... address here"
+                                     Text="{Binding PastedRedirect}" />
+                            <Button Grid.Column="1" Margin="8,0,0,0" Content="Finish sign-in" Command="{Binding CompletePastedSignInCommand}" />
+                        </Grid>
+                        <TextBlock Classes="dim" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding SignInPrivacyNote}" />
+                        <TextBlock FontSize="12" Foreground="#7CC4FF" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding Status}" />
+                    </StackPanel>
+
+                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <TextBlock Classes="dim" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0" Text="Not affiliated with Bungie  ·  Made with AI  ·" />
+                        <Button Classes="link" Content="Source on GitHub" Command="{Binding OpenLinkCommand}"
+                                CommandParameter="https://github.com/GrantHoffmanDev/destinymanager" />
+                    </WrapPanel>
                 </StackPanel>
             </Border>
-        </StackPanel>
+        </ScrollViewer>
 
         <StackPanel Grid.Row="1" Spacing="8" IsVisible="{Binding IsSignedIn}" Margin="0,0,0,12">
+        <!-- Row 1, your character: who, what you're playing, fresh gear, and the one-click option -->
         <WrapPanel Classes="topBar" Orientation="Horizontal">
             <TextBlock Classes="wideOnly" VerticalAlignment="Center" Margin="0,0,8,0" Text="Character" />
             <ComboBox Classes="charPick" ItemsSource="{Binding Characters}" SelectedItem="{Binding SelectedCharacter}"
@@ -279,31 +358,32 @@
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
             </ComboBox>
-            <TextBlock Classes="wideOnly" VerticalAlignment="Center" Margin="0,0,8,0" Text="Saved builds" />
-            <ComboBox Classes="buildPick" ItemsSource="{Binding VisibleSavedBuilds}" SelectedItem="{Binding SelectedSavedBuild}"
-                      IsEnabled="{Binding HasVisibleSavedBuilds}"
-                      PlaceholderText="{Binding SavedBuildsPlaceholder}"
-                      ToolTip.Tip="Builds for the selected character's class. Switch character to see your other builds.">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="builds:SavedBuild">
-                        <TextBlock Text="{Binding Name}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <Button Margin="0,0,8,0" Content="Remove" Command="{Binding RemoveSavedBuildCommand}"
-                    ToolTip.Tip="Delete the selected build from your saved list" />
-            <Button Content="Refresh inventory" Command="{Binding RefreshCommand}"
-                    ToolTip.Tip="Reload your characters, inventory and vault from Bungie" />
-            <ComboBox Margin="8,0,0,0" Width="90" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding Mode}"
+            <ComboBox Margin="0,0,8,0" Width="90" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding Mode}"
                       ToolTip.Tip="What you're playing. Best of my gear, Start here, Recommended builds and the Rolls tab all follow this. PvE = activities against the game; PvP = Crucible, Trials and Iron Banner." />
-            <Button Margin="8,0,0,0" Classes="accent" Content="Best of my gear" Command="{Binding BestOfMyGearCommand}"
+            <Button Margin="0,0,8,0" Content="Refresh inventory" Command="{Binding RefreshCommand}"
+                    ToolTip.Tip="Reload your characters, inventory and vault from Bungie" />
+            <Button Classes="accent" Content="Best of my gear" Command="{Binding BestOfMyGearCommand}"
                     ToolTip.Tip="Re-picks and equips the best loadout from everything this character owns right now (gear, subclass, aspects, fragments and mods), guided by this week's popular builds for the mode on the left (PvE or PvP) and this character's class" />
         </WrapPanel>
+        <!-- Row 2, builds: pick a saved one or bring in a new one, then apply it -->
         <DockPanel>
+            <WrapPanel Classes="buildPickers" Orientation="Horizontal">
+                <TextBlock Classes="wideOnly" VerticalAlignment="Center" Margin="0,0,8,0" Text="Saved builds" />
+                <ComboBox Classes="buildPick" ItemsSource="{Binding VisibleSavedBuilds}" SelectedItem="{Binding SelectedSavedBuild}"
+                          IsEnabled="{Binding HasVisibleSavedBuilds}"
+                          PlaceholderText="{Binding SavedBuildsPlaceholder}"
+                          ToolTip.Tip="Builds for the selected character's class. Switch character to see your other builds.">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="builds:SavedBuild">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Content="Remove" Command="{Binding RemoveSavedBuildCommand}"
+                        ToolTip.Tip="Delete the selected build from your saved list" />
+            </WrapPanel>
             <WrapPanel Classes="buildButtons" Orientation="Horizontal">
                 <Button Content="Import build" Command="{Binding ImportBuildCommand}" />
-                <Button Content="Re-check" Command="{Binding RecalculateCommand}"
-                        ToolTip.Tip="Recalculate the plan from the inventory already loaded" />
                 <Button Classes="accent" Content="Optimize now" Command="{Binding OptimizeNowCommand}"
                         ToolTip.Tip="Applies the current build: reloads your inventory (so new gear and unlocks count), then moves, equips, sets subclass and mods, and locks everything in the Plan tab" />
                 <CheckBox Content="Auto-apply" IsChecked="{Binding AutoApply}"
@@ -710,8 +790,13 @@
             <TabItem Tag="plan" Header="{Binding PlanHeader}">
                 <ScrollViewer>
                     <StackPanel Margin="0,8,8,8">
-                        <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,8"
-                                   Text="Everything the app will do when you press Optimize now, in order. Your character must be in orbit or a social space for equips to work." />
+                        <DockPanel Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Margin="12,0,0,0" VerticalAlignment="Top" Content="Re-check"
+                                    Command="{Binding RecalculateCommand}"
+                                    ToolTip.Tip="Work the plan out again from the inventory already loaded (Refresh inventory at the top also reloads your gear from Bungie)" />
+                            <TextBlock Classes="dim" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Text="Everything the app will do when you press Optimize now, in order. Your character must be in orbit or a social space for equips to work." />
+                        </DockPanel>
                         <ItemsControl ItemsSource="{Binding Actions}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ActionRow">
@@ -838,7 +923,7 @@
         </DockPanel>
 
         <!-- Status bar -->
-        <Grid Grid.Row="3" ColumnDefinitions="Auto,*" Margin="0,10,0,0">
+        <Grid Grid.Row="3" ColumnDefinitions="Auto,*" Margin="0,10,0,0" IsVisible="{Binding IsSignedIn}">
             <ProgressBar Grid.Column="0" Width="80" Margin="0,0,10,0" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
             <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" />
         </Grid>

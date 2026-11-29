@@ -37,6 +37,22 @@ var view = new MainView();
 var window = new Window { Content = view, DataContext = vm, Width = 1280, Height = 860 };
 window.Show();
 
+// The sign-in screen, as a new visitor sees it (shown signed out without touching the saved sign-in).
+var wasSignedIn = vm.IsSignedIn;
+vm.IsSignedIn = false;
+foreach (var (width, height, label) in new[] { (1280.0, 860.0, "wide"), (390.0, 844.0, "phone") })
+{
+    window.Width = width;
+    window.Height = height;
+    Pump(() => false, TimeSpan.FromMilliseconds(600));
+    var signIn = Path.Combine(outDir, $"{label}-signin.png");
+    window.CaptureRenderedFrame()?.Save(signIn);
+    Console.WriteLine(signIn);
+}
+window.Width = 1280;
+window.Height = 860;
+vm.IsSignedIn = wasSignedIn;
+
 var init = vm.InitializeAsync();
 Pump(() => init.IsCompleted, TimeSpan.FromMinutes(3));
 Pump(() => !vm.IsLoadingRecs && vm.Recommendations.Count > 0, TimeSpan.FromMinutes(2));
