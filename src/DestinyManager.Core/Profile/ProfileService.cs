@@ -63,7 +63,7 @@ public static class ProfileService
                 if (instanceId is null) continue;
                 var hash = UInt(it, "itemHash");
                 var def = manifest.Item(hash);
-                if (def is null || !(def.IsWeapon || def.IsArmor || def.IsSubclass)) continue;
+                if (def is null || !(def.IsWeapon || def.IsArmor || def.IsSubclass || Buckets.Cosmetics.Contains(def.BucketHash))) continue;
                 items.Add(BuildItem(manifest, def, it, instanceId, characterId, equipped, instances, stats, sockets, reusable));
             }
         }

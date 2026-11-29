@@ -7,6 +7,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using DestinyManager.App;
 using DestinyManager.App.ViewModels;
 using DestinyManager.App.Views;
@@ -73,6 +74,18 @@ foreach (var (width, height, label) in new[] { (1280.0, 860.0, "wide"), (1100.0,
         var file = Path.Combine(outDir, $"{label}-{i:D2}-{tag}.png");
         frame?.Save(file);
         Console.WriteLine(file);
+
+        if (tag == "inventory")
+        {
+            // Also the bottom rows (ghost, sparrow, ship, emblem), scrolled to the end.
+            var scrollers = view.GetVisualDescendants().OfType<ScrollViewer>().Where(s => s.IsEffectivelyVisible).ToList();
+            foreach (var s in scrollers) s.ScrollToEnd();
+            Pump(() => false, TimeSpan.FromMilliseconds(1500));
+            var end = Path.Combine(outDir, $"{label}-{i:D2}-{tag}-end.png");
+            window.CaptureRenderedFrame()?.Save(end);
+            Console.WriteLine(end);
+            foreach (var s in scrollers) s.ScrollToHome();
+        }
     }
 }
 

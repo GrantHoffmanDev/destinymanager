@@ -238,7 +238,7 @@
             <Border Classes="tile" Classes.exotic="{Binding IsExotic}" ToolTip.Tip="{Binding ToolTip}">
                 <Grid>
                     <Image local:RemoteImage.Url="{Binding IconUrl}" Stretch="UniformToFill" />
-                    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#CC000000" Padding="2,0">
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#CC000000" Padding="2,0" IsVisible="{Binding HasPower}">
                         <TextBlock FontSize="10" Text="{Binding Power}" />
                     </Border>
                     <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#CC000000" Padding="2,0"

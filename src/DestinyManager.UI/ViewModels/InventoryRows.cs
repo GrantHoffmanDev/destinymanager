@@ -7,6 +7,7 @@ namespace DestinyManager.App.ViewModels;
 public sealed record ItemTile(OwnedItem Item, string? IconUrl, string Power, string ToolTip, bool IsExotic, string Badge = "")
 {
     public bool HasBadge => Badge.Length > 0;
+    public bool HasPower => Power.Length > 0;
 }
 
 /// <summary>One meta build in the Recommendations tab.</summary>

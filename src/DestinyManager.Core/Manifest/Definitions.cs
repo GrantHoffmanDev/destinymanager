@@ -37,9 +37,15 @@ public static class Buckets
     public const uint Legs = 20886954;
     public const uint ClassItem = 1585787867;
     public const uint Subclass = 3284755031;
+    public const uint Ghost = 4023194814;
+    public const uint Vehicle = 2025709351;
+    public const uint Ship = 284967655;
+    public const uint Emblem = 4274335291;
 
     public static readonly uint[] Weapons = [Kinetic, Energy, Power];
     public static readonly uint[] Armor = [Helmet, Gauntlets, Chest, Legs, ClassItem];
+    /// <summary>Gear with no stats that the Inventory tab still lets you move and equip.</summary>
+    public static readonly uint[] Cosmetics = [Ghost, Vehicle, Ship, Emblem];
 }
 
 /// <summary>The six armor stats (renamed in Armor 3.0; hashes are unchanged).</summary>

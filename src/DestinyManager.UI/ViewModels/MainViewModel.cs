@@ -1033,7 +1033,7 @@ public partial class MainViewModel : ViewModelBase
         foreach (var c in columns.Where(c => c.CharacterId is not null)) InventoryColumns.Add(c); // the vault has its own header
 
         var filter = VaultFilter.Trim();
-        foreach (var bucket in Buckets.Weapons.Concat(Buckets.Armor))
+        foreach (var bucket in Buckets.Weapons.Concat(Buckets.Armor).Concat(Buckets.Cosmetics))
         {
             var row = new BucketRow { Name = _manifest.BucketName(bucket) };
             foreach (var col in columns)
@@ -1065,7 +1065,9 @@ public partial class MainViewModel : ViewModelBase
 
     ItemTile Tile(OwnedItem item)
     {
-        var lines = new List<string> { item.Name, $"{item.Def.ItemTypeDisplayName}  ·  Power {item.Power}" };
+        // Only weapons and armor have power; a sparrow's number is its speed, not power.
+        var hasPower = item.Power > 0 && (item.Def.IsWeapon || item.Def.IsArmor);
+        var lines = new List<string> { item.Name, hasPower ? $"{item.Def.ItemTypeDisplayName}  ·  Power {item.Power}" : item.Def.ItemTypeDisplayName ?? "" };
         var review = item.Def.IsWeapon ? _result?.Rolls.FirstOrDefault(r => r.Item.InstanceId == item.InstanceId) : null;
         if (review is not null)
         {
@@ -1079,7 +1081,7 @@ public partial class MainViewModel : ViewModelBase
         }
         if (item.Locked) lines.Add("Locked");
         lines.Add("Drag to move · drop on the big slot to equip · double-click to equip on the selected character");
-        return new ItemTile(item, item.Def.IconUrl, item.Power > 0 ? item.Power.ToString() : "", string.Join("\n", lines), item.Def.IsExotic,
+        return new ItemTile(item, item.Def.IconUrl, hasPower ? item.Power.ToString() : "", string.Join("\n", lines), item.Def.IsExotic,
             review?.Badge ?? "");
     }
 
