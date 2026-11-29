@@ -4,7 +4,7 @@
 > Claude Code, guided and tested by a human. Please review the code before you trust it with your account,
 > and report anything that looks wrong.
 
-**Destiny Manager** is a free Windows app for **new and returning Destiny 2 players**. It looks at what's
+**Destiny Manager** is a free website for **new and returning Destiny 2 players**. It looks at what's
 popular with players this season, compares it with the gear you already own, and sets your character up for
 you: weapons, armor, subclass, aspects, fragments and mods. It also tells you what to keep, what to
 dismantle, what to infuse, and where to get what you're missing.
@@ -30,30 +30,23 @@ No research needed. It's for people coming back after years away who don't know 
 Meta information is **pulled live** from regularly updated sources, so it doesn't go stale after a balance
 patch. Nothing about what's "good" is hard-coded in the app.
 
-## Use it in your browser
+## Use it
 
 Open **[granthoffmandev.github.io/destinymanager](https://granthoffmandev.github.io/destinymanager/)** and click **Sign in with Bungie**.
-Nothing to download. It's the same app as the Windows version, running in your browser. Your sign-in and settings
-stay in that browser only.
+Nothing to download or install, and it works on phones too. You sign in with your own Bungie account, and the site
+only sees and changes your own characters and vault. Your sign-in, settings and saved builds stay in that browser only.
 
-On the website, paste a dim.gg link or a builders.gg build page to import a build. Other sites only work in the
-desktop app, because browsers block websites from reading other sites.
-
-## Download and run (no install)
-
-1. Download `DestinyManagerPublic.zip` from the **[Releases](../../releases)** page and unzip it anywhere.
-2. Double-click `DestinyManager.exe`, click **Sign in with Bungie**, and start on the **Start here** tab.
-
-No keys or setup needed: the app has a built-in Bungie registration. You sign in with your own account, and the
-app only sees and changes your own characters and vault. Sign-ins last about an hour; when one runs out, the
-Bungie window pops up again and usually closes by itself or needs one click.
-
-Needs Windows 10 or 11 (64-bit). Nothing else to install: .NET is built into the exe. The sign-in window
-uses Microsoft Edge WebView2, which comes with Windows; if it's missing, use **Sign in with my browser instead**.
+To import a build, paste a dim.gg link or a builders.gg build page.
 
 > Bungie only lets apps change gear while you're in **orbit or a social space** (like the Tower), not during an activity.
 
-## Bungie app setup (optional, for developers)
+## Desktop app (in development)
+
+There's also a Windows desktop version in this repo (`src/DestinyManager.App`), sharing the same screens. It isn't
+published as a download for now: the website is the supported version. Developers can build and run it from source
+(below).
+
+### Bungie app setup (optional, for developers)
 
 The app ships with a **Public** Bungie registration built in (`AppConfig.BuiltInApiKey`). A Public client has
 no secret, and its API key is meant to be shipped inside apps, so it's safe to keep in this repo.
@@ -96,7 +89,7 @@ This creates `Release\DestinyManager\` and `Release\DestinyManager.zip`. Each co
 `DestinyManager.exe` plus a `portable.txt` marker, so settings and saved builds are kept in a `Data` folder
 next to the exe and travel with it. Add `-IncludeMyData` to copy your own saved builds into the package.
 It also creates `Release\DestinyManagerPublic.zip`: the app with no `.env` and none of your data, so it uses
-the built-in Public registration. That's the one to upload as a GitHub Release. Never publish your own `.env`.
+the built-in Public registration. Never publish your own `.env`.
 
 ## Where the data comes from
 
@@ -113,8 +106,8 @@ Thanks to the people behind these projects. This app would be much weaker withou
 
 ## Privacy
 
-- Your Bungie sign-in is stored **only on your PC**, encrypted with Windows (DPAPI) so only your Windows account can read it.
-- The app talks to Bungie, GitHub (wishlist), builders.gg and dim.gg. Nothing is sent anywhere else, and there's no tracking.
+- Your Bungie sign-in, settings and saved builds are stored **only in your browser** (on the desktop app: only on your PC, with the sign-in encrypted by Windows).
+- The site talks to Bungie, GitHub (the site itself and the god-roll list) and DIM's API (when you import a build link). Nothing is sent anywhere else, and there's no tracking.
 
 ## Project layout
 
@@ -152,7 +145,7 @@ Bungie registration only accepts its github.io address.
 - Bungie doesn't let apps **dismantle or infuse**. The app tells you exactly what to do, and you do those in game.
 - Bungie often doesn't report which aspects and fragments you've unlocked. If a pick isn't unlocked, that step fails with a clear message and everything else still gets set up.
 - PvP builds use what strong players have equipped when the data is collected, which may differ slightly from what they used in the match. Weapon kills come straight from the match reports.
-- Windows only for now.
+- On phones, the Inventory tab shows one character at a time (pick it at the top), and gear can't be dragged; double-tap an item to equip it.
 
 ## Disclaimer
 
