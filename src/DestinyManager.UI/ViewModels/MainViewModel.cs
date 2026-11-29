@@ -382,6 +382,7 @@ public partial class MainViewModel : ViewModelBase
         Recalculate();
         if (_manifest is not null && _profile is not null) Editor.SetContext(_manifest, _profile, _wishlist, value);
         ComputeQuickStart();
+        if (IsNarrow) BuildInventory(); // phones show only the selected character
     }
 
     // ------------------------------------------------------------ builds belong to a character's class
@@ -992,11 +993,14 @@ public partial class MainViewModel : ViewModelBase
 
     // ------------------------------------------------------------ inventory tab (manual moves)
 
-    /// <summary>True on phone-sized screens (set by the view): the Inventory tab scrolls sideways instead.</summary>
+    /// <summary>
+    /// True on phone-sized screens (set by the view). The Inventory tab then shows only the selected character
+    /// and the vault, stacked full-width per slot, instead of every character side by side.
+    /// </summary>
     [ObservableProperty] public partial bool IsNarrow { get; set; }
 
-    double CharacterColumnWidth => IsNarrow ? 176 : 226;
-    double VaultColumnWidth => IsNarrow ? 340 : double.NaN; // on wide screens the vault fills whatever width is left
+    double CharacterColumnWidth => IsNarrow ? double.NaN : 226;
+    const double VaultColumnWidth = double.NaN; // fills whatever width is left (the full width on phones)
 
     partial void OnIsNarrowChanged(bool value) => BuildInventory();
     partial void OnVaultFilterChanged(string value) => BuildInventory();
@@ -1008,6 +1012,7 @@ public partial class MainViewModel : ViewModelBase
         if (_profile is null || _manifest is null) return;
 
         var columns = _profile.Characters
+            .Where(c => !IsNarrow || c.Id == SelectedCharacter?.Id)
             .Select(c => new InventoryColumn(c.Display, c.EmblemPath is null ? null : BungieClient.Root + c.EmblemPath, c.Id, CharacterColumnWidth))
             .Append(new InventoryColumn("Vault", null, null, VaultColumnWidth))
             .ToList();
@@ -1026,6 +1031,7 @@ public partial class MainViewModel : ViewModelBase
                     BucketHash = bucket,
                     CharacterId = col.CharacterId,
                     Width = col.Width,
+                    Title = col.CharacterId is null ? "Vault" : col.Title,
                     Equipped = equipped is null ? null : Tile(equipped),
                 };
 

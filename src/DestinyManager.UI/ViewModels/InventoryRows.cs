@@ -36,6 +36,9 @@ public sealed class BucketCell
     public required uint BucketHash { get; init; }
     public required string? CharacterId { get; init; }
     public required double Width { get; init; }
+
+    /// <summary>"Warlock" or "Vault": shown above the cell in the phone layout, where cells are stacked.</summary>
+    public string Title { get; init; } = "";
     public bool IsVault => CharacterId is null;
     public bool IsCharacter => CharacterId is not null;
     public ItemTile? Equipped { get; init; }

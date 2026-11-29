@@ -181,8 +181,14 @@
         <Style Selector="Grid#Root.narrow TextBox.vaultSearch">
             <Setter Property="Width" Value="180" />
         </Style>
-        <Style Selector="Grid#Root.narrow ScrollViewer.invScroll">
-            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+        <Style Selector="ScrollViewer.narrowInv">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid#Root.narrow ScrollViewer.narrowInv">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Grid#Root.narrow ScrollViewer.wideInv">
+            <Setter Property="IsVisible" Value="False" />
         </Style>
     </UserControl.Styles>
 
@@ -374,11 +380,35 @@
                         <TextBlock Grid.Column="1" Classes="dim wideOnly" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
                                    Text="Drag gear onto a character or the vault to move it. Drop it on a character's big slot to equip it. Double-click to equip on the selected character." />
                         <TextBlock Grid.Column="1" Classes="dim narrowOnly" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
-                                   Text="Double-tap an item to equip it. Swipe sideways to see every character and the vault." />
+                                   Text="Showing the selected character and the vault. Double-tap an item to equip it." />
                     </Grid>
                     <!-- Characters get fixed-width columns; the vault fills the rest, so nothing runs off screen.
                          On phones the columns are narrower and the whole grid scrolls sideways. -->
-                    <ScrollViewer Grid.Row="1" Classes="invScroll" VerticalScrollBarVisibility="Auto">
+                    <!-- Phones: the selected character's slot, then the vault's, stacked full width -->
+                    <ScrollViewer Grid.Row="1" Classes="narrowInv" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl Margin="0,0,6,0" ItemsSource="{Binding InventoryRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BucketRow">
+                                    <StackPanel Margin="0,0,0,12" Spacing="4">
+                                        <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                                        <ItemsControl ItemsSource="{Binding Cells}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:BucketCell">
+                                                    <StackPanel Spacing="2" Margin="0,0,0,4">
+                                                        <TextBlock Classes="dim" FontSize="12" Text="{Binding Title}" />
+                                                        <ContentControl Content="{Binding}" HorizontalContentAlignment="Stretch" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="dim" FontSize="12" Text="Vault" />
+                                        <ContentControl Content="{Binding Vault}" HorizontalContentAlignment="Stretch" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <ScrollViewer Grid.Row="1" Classes="invScroll wideInv" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="0,0,10,0">
                             <Grid ColumnDefinitions="96,Auto,*" Margin="0,0,0,6">
                                 <ItemsControl Grid.Column="1" ItemsSource="{Binding InventoryColumns}">
