@@ -32,10 +32,10 @@ public static class PvpMetaCollector
     {
         public int TargetMatches { get; init; } = 400;
         public int MaxHistoryLookups { get; init; } = 250;
-        public int PlayersPerClass { get; init; } = 120;
+        public int PlayersPerClass { get; init; } = 80;
         public int BuildsPerClass { get; init; } = 8;
         public int MinPlayersPerBuild { get; init; } = 2;
-        public int Concurrency { get; init; } = 8;
+        public int Concurrency { get; init; } = 6;
 
         /// <summary>Collection stops early (with what it has) after this long, so it can never hold up the website.</summary>
         public TimeSpan TimeBudget { get; init; } = TimeSpan.FromMinutes(6);
@@ -131,10 +131,14 @@ public static class PvpMetaCollector
                     }
             }
         }
+        // Classes take turns (best Hunter, best Titan, best Warlock, next Hunter...), so if Bungie is slow and
+        // time runs out, every class still gets its strongest players read rather than one class getting all of them.
         var strong = ratings.Values
             .Where(r => r.Games >= 2 && r.Kills + r.Assists >= 10)
             .GroupBy(r => r.ClassType)
-            .SelectMany(g => g.OrderByDescending(r => r.Score).Take(options.PlayersPerClass))
+            .SelectMany(g => g.OrderByDescending(r => r.Score).Take(options.PlayersPerClass).Select((r, i) => (r, i)))
+            .OrderBy(x => x.i).ThenBy(x => x.r.ClassType)
+            .Select(x => x.r)
             .ToList();
         progress?.Report($"PvP: rated {ratings.Count} characters; reading the loadouts of the {strong.Count} strongest...");
 

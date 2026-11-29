@@ -80,6 +80,26 @@ else try
         Path.Combine(AppConfig.DataDir, "pvp-players.json"), progress);
     if (pvp.Listings.Count == 0) throw new InvalidOperationException("no PvP builds this time (" + pvp.Summary + ")");
 
+    // A class this run couldn't cover (Bungie slow or refusing) keeps its builds from the last collection,
+    // if that's under 3 days old, rather than disappearing from the site.
+    var lastList = Path.Combine(pvpLast, MetaBuildSource.PvpListFile);
+    var pvpListings = pvp.Listings.ToList();
+    var pvpLoadouts = new Dictionary<string, string>(pvp.Loadouts);
+    if (File.Exists(lastList) && File.GetLastWriteTimeUtc(lastList) > DateTime.UtcNow.AddDays(-3))
+    {
+        var covered = pvpListings.Select(l => l.ClassName).ToHashSet();
+        foreach (var old in JsonSerializer.Deserialize<List<MetaBuildListing>>(File.ReadAllText(lastList)) ?? [])
+        {
+            var file = Path.Combine(pvpLast, old.ShareId + ".json");
+            if (covered.Contains(old.ClassName) || !File.Exists(file)) continue;
+            pvpListings.Add(old);
+            pvpLoadouts[old.ShareId] = File.ReadAllText(file);
+        }
+        var kept = pvpListings.Count - pvp.Listings.Count;
+        if (kept > 0) Console.WriteLine($"PvP: kept {kept} builds from the last collection for classes this run missed.");
+    }
+    pvp = pvp with { Listings = pvpListings, Loadouts = pvpLoadouts };
+
     if (Directory.Exists(pvpLast)) Directory.Delete(pvpLast, recursive: true);
     Directory.CreateDirectory(pvpLast);
     foreach (var (id, json) in pvp.Loadouts)
