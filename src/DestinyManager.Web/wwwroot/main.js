@@ -25,6 +25,43 @@ if (returnedCode) {
   history.replaceState(null, "", location.pathname); // don't leave the code in the address bar
 }
 
+// --- Staying signed in ----------------------------------------------------------------------------------
+// Bungie gives websites like this one a sign-in that lasts about an hour, with no way to renew it quietly.
+// So when a saved sign-in has run out, go straight back through Bungie's sign-in page before the app loads:
+// if you're still signed in on bungie.net, Bungie sends you right back here signed in again.
+const SIGNIN_KEY = "dm:file:tokens.bin"; // where the app keeps its sign-in (see TokenStore)
+const CLIENT_ID = "57186";               // the website's Bungie registration (AppConfig.Web)
+
+function signInExpired() {
+  try {
+    const t = JSON.parse(localStorage.getItem(SIGNIN_KEY));
+    return !!t && new Date(t.RefreshExpiresAt).getTime() <= Date.now() + 60_000;
+  } catch {
+    return false; // never signed in here (or signed out): show the normal sign-in screen
+  }
+}
+
+function renewSignIn() {
+  // Only try once every few minutes, so backing out of Bungie's page doesn't loop.
+  const last = Number(sessionStorage.getItem("dm:renewTried") || 0);
+  if (Date.now() - last < 3 * 60_000) return false;
+  sessionStorage.setItem("dm:renewTried", String(Date.now()));
+  const state = crypto.getRandomValues(new Uint32Array(4)).join("");
+  sessionStorage.setItem("dm:pendingState", state);
+  location.replace(`https://www.bungie.net/en/OAuth/Authorize?client_id=${CLIENT_ID}&response_type=code&state=${state}`);
+  return true;
+}
+
+if (!returnedCode && signInExpired() && renewSignIn()) {
+  document.body.textContent = "Renewing your Bungie sign-in...";
+  throw new Error("renewing sign-in"); // stop here; the page comes back with a new code
+}
+
+// Coming back to a tab left open past the hour: renew straight away rather than failing on the next click.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && signInExpired()) renewSignIn();
+});
+
 function signIn(url) {
   const state = new URL(url).searchParams.get("state");
   sessionStorage.setItem("dm:pendingState", state);

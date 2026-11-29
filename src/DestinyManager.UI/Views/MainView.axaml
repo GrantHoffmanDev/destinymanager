@@ -455,11 +455,13 @@
 
             <TabItem Tag="inventory" Header="Inventory">
                 <Grid RowDefinitions="Auto,*">
-                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="0,8,0,8">
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" Margin="0,8,0,8">
+                        <CheckBox Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center" Content="Auto-lock gear" IsChecked="{Binding AutoLock}"
+                                  ToolTip.Tip="When on, applying a build locks the weapons and armor it uses, so they can't be dismantled by accident. Turn off to leave your locks alone." />
                         <TextBox Grid.Column="0" Classes="vaultSearch" VerticalAlignment="Center" PlaceholderText="Search the vault (name or type)" Text="{Binding VaultFilter}" />
                         <TextBlock Grid.Column="1" Classes="dim wideOnly" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
                                    Text="Drag gear onto a character or the vault to move it. Drop it on a character's big slot to equip it. Double-click to equip on the selected character." />
-                        <TextBlock Grid.Column="1" Classes="dim narrowOnly" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                        <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Classes="dim narrowOnly" Margin="0,6,0,0" TextWrapping="Wrap"
                                    Text="Showing the selected character and the vault. Double-tap an item to equip it." />
                     </Grid>
                     <!-- Characters get fixed-width columns; the vault fills the rest, so nothing runs off screen.

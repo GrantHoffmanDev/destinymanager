@@ -42,6 +42,7 @@ public partial class MainViewModel : ViewModelBase
         Editor = new LoadoutEditorViewModel(SaveCustomBuildAsync);
         BuildUrl = IsCustom(_settings.LastBuildUrl) ? "" : _settings.LastBuildUrl ?? "";
         AutoApply = _settings.AutoApply;
+        AutoLock = _settings.AutoLock;
         Mode = ModeOptions.Contains(_settings.Mode) ? _settings.Mode : "PvE";
         _wishlist.Mode = CurrentMode;
         var stored = SavedBuildStore.Load();
@@ -82,6 +83,8 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial string BuildDetail { get; set; } = "Paste a dim.gg share link (or a builders.gg page) above and press Import.";
     [ObservableProperty] public partial CharacterInfo? SelectedCharacter { get; set; }
     [ObservableProperty] public partial bool AutoApply { get; set; }
+    /// <summary>Lock the gear a build uses when it's applied (Inventory tab toggle).</summary>
+    [ObservableProperty] public partial bool AutoLock { get; set; }
     [ObservableProperty] public partial string PlanHeader { get; set; } = "Plan";
     [ObservableProperty] public partial string FarmHeader { get; set; } = "Farm";
     [ObservableProperty] public partial string DismantleHeader { get; set; } = "Dismantle";
@@ -522,6 +525,17 @@ public partial class MainViewModel : ViewModelBase
         Editor.StartFrom(_build, _result);
     }
 
+    partial void OnAutoLockChanged(bool value)
+    {
+        if (_settings.AutoLock == value) return; // loading the saved setting
+        _settings.AutoLock = value;
+        SettingsStore.Save(_settings);
+        if (_profile is not null) Recalculate(); // add or drop the lock steps in the plan
+        Status = value
+            ? "Auto-lock is on: gear a build uses gets locked when you apply it."
+            : "Auto-lock is off: applying a build won't lock anything. \"Lock keepers\" on the weapons tab still works.";
+    }
+
     partial void OnAutoApplyChanged(bool value)
     {
         _settings.AutoApply = value;
@@ -901,7 +915,7 @@ public partial class MainViewModel : ViewModelBase
             QuickResults.Add(ran.Count == 0
                 ? "✔ Your character already had this loadout equipped."
                 : failed.Count == 0
-                    ? $"✔ Done! {done} steps: gear moved from your vault, equipped, subclass and mods set, and your new gear locked so you can't delete it by accident."
+                    ? $"✔ Done! {done} steps: gear moved from your vault, equipped, subclass and mods set" + (AutoLock ? ", and your new gear locked so you can't delete it by accident." : ".")
                     : $"Finished {done} of {ran.Count} steps. {failed.Count} didn't work; the most common reason is being in an activity. Go to orbit or the Tower and press the button again.");
             foreach (var f in failed.Take(3)) QuickResults.Add($"✘ {f.Description}: {f.Result}");
 
@@ -981,7 +995,7 @@ public partial class MainViewModel : ViewModelBase
             if (migrated) RememberBuild(fresh);
         }
 
-        _result = new Optimizer(_manifest, _wishlist).Optimize(_profile, _build, SelectedCharacter?.Id, MetaReasons());
+        _result = new Optimizer(_manifest, _wishlist) { LockChosen = AutoLock }.Optimize(_profile, _build, SelectedCharacter?.Id, MetaReasons());
         ShowResult(_result);
     }
 

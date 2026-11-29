@@ -8,6 +8,8 @@ public sealed class AppSettings
     public string? LastBuildUrl { get; set; }
     public string? SelectedCharacterId { get; set; }
     public bool AutoApply { get; set; }
+    /// <summary>Lock the gear a build uses when it is applied, so it can't be dismantled by accident.</summary>
+    public bool AutoLock { get; set; } = true;
     /// <summary>"PvE", "PvP" or "Both": which god rolls and builds to recommend.</summary>
     public string Mode { get; set; } = "PvE";
     /// <summary>The user's tab order (tab tags, left to right). Null = default order.</summary>

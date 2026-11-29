@@ -18,6 +18,9 @@ public sealed class Optimizer(Manifest.Manifest manifest, WishlistService wishli
 
     BuildPlan? _build;
 
+    /// <summary>Lock the gear the build uses (on by default; the user can turn it off on the Inventory tab).</summary>
+    public bool LockChosen { get; init; } = true;
+
     /// <param name="metaReasons">Weapon name → why it's considered meta; those are always kept.</param>
     public OptimizationResult Optimize(ProfileSnapshot profile, BuildPlan? build, string? preferredCharacterId,
         IReadOnlyDictionary<string, string>? metaReasons = null)
@@ -63,7 +66,7 @@ public sealed class Optimizer(Manifest.Manifest manifest, WishlistService wishli
             if (subclass is not null) PlanSubclassSockets(build.Subclass!, subclass, character, result);
             PlanMods(build, chosen.Where(i => i.Def.IsArmor).ToList(), character, result);
 
-            foreach (var item in chosen.Where(i => !i.Def.IsSubclass && !i.Locked))
+            foreach (var item in chosen.Where(i => LockChosen && !i.Def.IsSubclass && !i.Locked))
             {
                 result.Actions.Add(new PlannedAction
                 {
