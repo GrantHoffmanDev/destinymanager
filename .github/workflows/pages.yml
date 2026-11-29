@@ -52,6 +52,10 @@ jobs:
 
       - name: Collect popular builds and item data
         run: dotnet run --project tools/DestinyManager.DataMirror -c Release -- site-data
+        env:
+          # PvP builds take a few minutes to collect: only the 6-hourly (or manual) runs do it.
+          # Website updates reuse the last collection so they deploy straight away.
+          PVP_COLLECT: ${{ github.event_name != 'push' && '1' || '0' }}
 
       - name: Build the website
         run: dotnet publish src/DestinyManager.Web -c Release -o publish

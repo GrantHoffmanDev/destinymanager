@@ -61,32 +61,43 @@ foreach (var f in Directory.GetFiles(workBuilds, "*.json").Where(f => wanted.Con
     File.Copy(f, Path.Combine(outDir, "meta-builds", Path.GetFileName(f)), overwrite: true);
 
 // PvP builds: what strong players are running this week, from Bungie's own match reports.
+// Collecting takes a few minutes, so only scheduled runs do it (PVP_COLLECT=1); other runs (website updates)
+// reuse the last collected builds, kept in the working folder, so they deploy straight away.
 var pvpSummary = "skipped";
-try
+var pvpLast = Path.Combine(AppConfig.DataDir, "pvp-last");
+var collect = Environment.GetEnvironmentVariable("PVP_COLLECT") == "1" || !File.Exists(Path.Combine(pvpLast, MetaBuildSource.PvpListFile));
+if (!collect)
+{
+    foreach (var f in Directory.GetFiles(pvpLast, "*.json"))
+        File.Copy(f, Path.Combine(outDir, "meta-builds", Path.GetFileName(f)), overwrite: true);
+    pvpSummary = "reused last collection from " + File.GetLastWriteTimeUtc(Path.Combine(pvpLast, MetaBuildSource.PvpListFile)).ToString("u");
+    Console.WriteLine("PvP: " + pvpSummary);
+}
+else try
 {
     var manifest = await new ManifestService().LoadAsync(api, progress);
     var pvp = await PvpMetaCollector.CollectAsync(api.Http, api.Config.ApiKey, manifest,
         Path.Combine(AppConfig.DataDir, "pvp-players.json"), progress);
+    if (pvp.Listings.Count == 0) throw new InvalidOperationException("no PvP builds this time (" + pvp.Summary + ")");
+
+    if (Directory.Exists(pvpLast)) Directory.Delete(pvpLast, recursive: true);
+    Directory.CreateDirectory(pvpLast);
     foreach (var (id, json) in pvp.Loadouts)
-        File.WriteAllText(Path.Combine(outDir, "meta-builds", id + ".json"), json);
-    File.WriteAllText(Path.Combine(outDir, "meta-builds", MetaBuildSource.PvpListFile), JsonSerializer.Serialize(pvp.Listings));
+        File.WriteAllText(Path.Combine(pvpLast, id + ".json"), json);
+    File.WriteAllText(Path.Combine(pvpLast, MetaBuildSource.PvpListFile), JsonSerializer.Serialize(pvp.Listings));
+    foreach (var f in Directory.GetFiles(pvpLast, "*.json"))
+        File.Copy(f, Path.Combine(outDir, "meta-builds", Path.GetFileName(f)), overwrite: true);
     pvpSummary = pvp.Summary;
 }
 catch (Exception ex) when (ex is not OperationCanceledException)
 {
-    // Never let PvP collection break the site: keep last run's PvP builds if there were any.
+    // Never let PvP collection break the site: keep the last collected PvP builds if there are any.
     Console.WriteLine("PvP builds failed: " + ex.Message);
-    var previousPvp = args.Length > 1 ? Path.Combine(args[1], "meta-builds", MetaBuildSource.PvpListFile) : null;
-    if (previousPvp is not null && File.Exists(previousPvp))
+    if (File.Exists(Path.Combine(pvpLast, MetaBuildSource.PvpListFile)))
     {
-        File.Copy(previousPvp, Path.Combine(outDir, "meta-builds", MetaBuildSource.PvpListFile), overwrite: true);
-        foreach (var l in JsonDocument.Parse(File.ReadAllText(previousPvp)).RootElement.EnumerateArray())
-        {
-            var id = l.GetProperty("ShareId").GetString();
-            var f = Path.Combine(args[1], "meta-builds", id + ".json");
-            if (File.Exists(f)) File.Copy(f, Path.Combine(outDir, "meta-builds", id + ".json"), overwrite: true);
-        }
-        pvpSummary = "kept last run's";
+        foreach (var f in Directory.GetFiles(pvpLast, "*.json"))
+            File.Copy(f, Path.Combine(outDir, "meta-builds", Path.GetFileName(f)), overwrite: true);
+        pvpSummary = "kept last collection";
     }
 }
 
