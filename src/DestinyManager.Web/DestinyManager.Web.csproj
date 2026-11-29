@@ -9,6 +9,9 @@
     <RootNamespace>DestinyManager.Web</RootNamespace>
     <!-- Links the graphics engine (Skia) into the WebAssembly app. Needs: dotnet workload install wasm-tools -->
     <WasmBuildNative Condition="'$(_IsPublishing)' == 'true'">true</WasmBuildNative>
+    <!-- Compile ahead of time for the published site: reading Bungie's item data and planning builds run
+         many times faster than in the browser's .NET interpreter (bigger download, cached after the first visit). -->
+    <RunAOTCompilation>true</RunAOTCompilation>
     <!-- The app reads Bungie's JSON by reflection: keep that working when the download is trimmed. -->
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>

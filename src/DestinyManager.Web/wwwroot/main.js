@@ -66,7 +66,9 @@ globalThis.dmInterop = {
 };
 
 // --- Start the app -------------------------------------------------------------------------------------
-import { dotnet } from "./_framework/dotnet.js";
+// "?v=dev" is replaced with the build number when the site is published, so a browser that cached the
+// previous version's startup file can't mix it with the new version's files.
+import { dotnet } from "./_framework/dotnet.js?v=dev";
 
 const runtime = await dotnet.withDiagnosticTracing(false).create();
 const config = runtime.getConfig();

@@ -275,6 +275,7 @@
             </ComboBox>
             <TextBlock Classes="wideOnly" VerticalAlignment="Center" Margin="0,0,8,0" Text="Saved builds" />
             <ComboBox Classes="buildPick" ItemsSource="{Binding VisibleSavedBuilds}" SelectedItem="{Binding SelectedSavedBuild}"
+                      IsEnabled="{Binding HasVisibleSavedBuilds}"
                       PlaceholderText="{Binding SavedBuildsPlaceholder}"
                       ToolTip.Tip="Builds for the selected character's class. Switch character to see your other builds.">
                 <ComboBox.ItemTemplate>

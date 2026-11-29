@@ -389,6 +389,9 @@ public partial class MainViewModel : ViewModelBase
     static bool BuildFits(BuildPlan plan, CharacterInfo ch) =>
         IsLive(plan.SourceUrl) ? LiveCharacterId(plan.SourceUrl) == ch.Id : plan.ClassType == 3 || plan.ClassType == ch.ClassType;
 
+    /// <summary>False when this character has no saved builds: the list is greyed out instead of opening empty.</summary>
+    public bool HasVisibleSavedBuilds => VisibleSavedBuilds.Count > 0;
+
     void RefreshVisibleBuilds()
     {
         var ch = SelectedCharacter;
@@ -400,6 +403,7 @@ public partial class MainViewModel : ViewModelBase
         var active = VisibleSavedBuilds.FirstOrDefault(b => b.SourceUrl == _build?.SourceUrl);
         SelectSavedQuietly(keep is not null && VisibleSavedBuilds.Contains(keep) ? keep : active);
         OnPropertyChanged(nameof(SavedBuildsPlaceholder));
+        OnPropertyChanged(nameof(HasVisibleSavedBuilds));
     }
 
     /// <summary>On a character switch: bring back the build last used on that character (or its newest saved build).</summary>
@@ -566,6 +570,17 @@ public partial class MainViewModel : ViewModelBase
         await LoadProfileAsync();
     }
 
+    /// <summary>Everything worked out from the inventory: the plan, the editor, recommendations and Start here.</summary>
+    void RefreshDerived()
+    {
+        if (_profile is null) return;
+        Recalculate();
+        Editor.SetContext(_manifest!, _profile, _wishlist, SelectedCharacter);
+        if (_metaBuilds.Count == 0) _ = LoadRecommendationsAsync(force: false); // background: don't hold up the inventory
+        else ScoreRecommendations();
+        ComputeQuickStart();
+    }
+
     async Task LoadProfileAsync()
     {
         Status = "Loading your inventory...";
@@ -583,12 +598,8 @@ public partial class MainViewModel : ViewModelBase
         if (SelectedCharacter is { } selected && (_build is null || !BuildFits(_build, selected)))
             SwitchBuildForCharacter(selected);
 
-        Recalculate();
         BuildInventory();
-        Editor.SetContext(_manifest!, _profile, _wishlist, SelectedCharacter);
-        if (_metaBuilds.Count == 0) _ = LoadRecommendationsAsync(force: false); // background: don't hold up the inventory
-        else ScoreRecommendations();
-        ComputeQuickStart();
+        RefreshDerived();
         Status = _profile.InventoryShared
             ? $"Loaded {_profile.Items.Count} items at {_profile.LoadedAt:t}. " + Summary()
             : "Bungie only shared your equipped gear, not your vault or inventory. The app's Bungie permissions need updating (see Notes).";
@@ -1066,20 +1077,16 @@ public partial class MainViewModel : ViewModelBase
             await new ActionExecutor(_api, _membership).RunAsync(actions, null);
             var failed = actions.FirstOrDefault(a => a.Status == ActionStatus.Failed);
 
-            var autoApply = AutoApply;
-            AutoApply = false;
-            try
-            {
-                await LoadProfileAsync();
-            }
-            finally
-            {
-                AutoApply = autoApply;
-            }
-
+            // Show the move straight away from what Bungie confirmed, instead of reloading everything.
+            foreach (var action in actions) MovePlanner.ApplyLocally(_profile, action);
+            BuildInventory();
             Status = failed is null
                 ? actions[^1].Description + ": done."
                 : $"{failed.Description} failed: {failed.Result}";
+
+            // Then let the screen draw before re-checking the plan and recommendations (slow in the browser).
+            await Task.Delay(50);
+            RefreshDerived();
         });
     }
 

@@ -33,9 +33,9 @@ public sealed class OwnedItem
     public required uint Hash { get; init; }
     public required ItemDef Def { get; init; }
 
-    /// <summary>Character holding the item, or null when it is in the vault.</summary>
-    public string? CharacterId { get; init; }
-    public bool Equipped { get; init; }
+    /// <summary>Character holding the item, or null when it is in the vault. Updated in place after a manual move.</summary>
+    public string? CharacterId { get; set; }
+    public bool Equipped { get; set; }
     public bool Locked { get; init; }
     public int Power { get; init; }
     public int EnergyCapacity { get; init; }

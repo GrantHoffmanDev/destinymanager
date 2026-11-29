@@ -84,4 +84,33 @@ public static class MovePlanner
 
         return actions;
     }
+
+    /// <summary>
+    /// Updates the loaded profile to match a move Bungie just confirmed, so the screen can update without
+    /// reloading the whole inventory (Bungie's profile can also lag a few seconds behind a transfer).
+    /// </summary>
+    public static void ApplyLocally(ProfileSnapshot profile, PlannedAction action)
+    {
+        if (action.Status != ActionStatus.Done) return;
+        switch (action.Kind)
+        {
+            case ActionKind.TransferToVault when action.Item is { } item:
+                item.CharacterId = null;
+                item.Equipped = false;
+                break;
+            case ActionKind.TransferToCharacter when action.Item is { } item:
+                item.CharacterId = action.CharacterId;
+                item.Equipped = false;
+                break;
+            case ActionKind.Equip:
+                foreach (var item in action.EquipItems)
+                {
+                    foreach (var other in profile.Items.Where(i => i.CharacterId == action.CharacterId && i.BucketHash == item.BucketHash))
+                        other.Equipped = false;
+                    item.CharacterId = action.CharacterId;
+                    item.Equipped = true;
+                }
+                break;
+        }
+    }
 }
