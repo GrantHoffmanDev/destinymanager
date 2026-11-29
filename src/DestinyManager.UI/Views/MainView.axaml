@@ -76,6 +76,114 @@
         <Style Selector="Border.equipSlot.droptarget">
             <Setter Property="BorderBrush" Value="#48A0FF" />
         </Style>
+
+        <!-- Wide layout (desktop and big browser windows) -->
+        <Style Selector="Grid#Root">
+            <Setter Property="Margin" Value="16" />
+        </Style>
+        <Style Selector="ComboBox.charPick">
+            <Setter Property="Width" Value="190" />
+            <Setter Property="Margin" Value="0,0,16,0" />
+        </Style>
+        <Style Selector="ComboBox.buildPick">
+            <Setter Property="Width" Value="320" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style Selector="WrapPanel.buildButtons">
+            <Setter Property="DockPanel.Dock" Value="Right" />
+        </Style>
+        <Style Selector="WrapPanel.buildButtons > :is(Control)">
+            <Setter Property="Margin" Value="8,0,0,0" />
+        </Style>
+        <Style Selector="StackPanel.recButtons">
+            <Setter Property="DockPanel.Dock" Value="Right" />
+            <Setter Property="Margin" Value="12,0,0,0" />
+        </Style>
+        <Style Selector="WrapPanel.filters > :is(Control)">
+            <Setter Property="Margin" Value="0,0,10,6" />
+        </Style>
+        <Style Selector="ComboBox.subclassPick">
+            <Setter Property="Width" Value="420" />
+        </Style>
+        <Style Selector="ItemsControl.slotMods">
+            <Setter Property="Margin" Value="130,0,0,0" />
+        </Style>
+        <Style Selector="StackPanel.slotName">
+            <Setter Property="Width" Value="160" />
+        </Style>
+        <Style Selector="TextBox.vaultSearch">
+            <Setter Property="Width" Value="260" />
+        </Style>
+        <Style Selector="ScrollViewer.invScroll">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
+        <Style Selector="TextBlock.narrowOnly">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <!-- Narrow layout (phones): the Root grid gets the "narrow" class below 760 px wide -->
+        <Style Selector="Grid#Root.narrow">
+            <Setter Property="Margin" Value="8" />
+        </Style>
+        <Style Selector="Grid#Root.narrow TextBlock.wideOnly">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid#Root.narrow TextBlock.narrowOnly">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Grid#Root.narrow TextBlock.h1">
+            <Setter Property="FontSize" Value="19" />
+        </Style>
+        <Style Selector="Grid#Root.narrow WrapPanel.topBar > :is(Control)">
+            <Setter Property="Margin" Value="0,0,8,6" />
+        </Style>
+        <Style Selector="Grid#Root.narrow ComboBox.charPick">
+            <Setter Property="Width" Value="150" />
+        </Style>
+        <Style Selector="Grid#Root.narrow ComboBox.buildPick">
+            <Setter Property="Width" Value="190" />
+        </Style>
+        <Style Selector="Grid#Root.narrow WrapPanel.buildButtons">
+            <Setter Property="DockPanel.Dock" Value="Bottom" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+        </Style>
+        <!-- Phones: the tab row would take a third of the screen, so a "Section" dropdown replaces it -->
+        <Style Selector="ComboBox.narrowOnly">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid#Root.narrow ComboBox.narrowOnly">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Grid#Root.narrow TabControl#MainTabs /template/ ItemsPresenter">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid#Root.narrow WrapPanel.buildButtons > :is(Control)">
+            <Setter Property="Margin" Value="0,0,8,6" />
+        </Style>
+        <Style Selector="Grid#Root.narrow TabItem">
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="MinHeight" Value="34" />
+        </Style>
+        <Style Selector="Grid#Root.narrow StackPanel.recButtons">
+            <Setter Property="DockPanel.Dock" Value="Bottom" />
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="Margin" Value="0,8,0,0" />
+        </Style>
+        <Style Selector="Grid#Root.narrow ComboBox.subclassPick">
+            <Setter Property="Width" Value="300" />
+        </Style>
+        <Style Selector="Grid#Root.narrow ItemsControl.slotMods">
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="Grid#Root.narrow StackPanel.slotName">
+            <Setter Property="Width" Value="90" />
+        </Style>
+        <Style Selector="Grid#Root.narrow TextBox.vaultSearch">
+            <Setter Property="Width" Value="180" />
+        </Style>
+        <Style Selector="Grid#Root.narrow ScrollViewer.invScroll">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+        </Style>
     </UserControl.Styles>
 
     <UserControl.DataTemplates>
@@ -121,7 +229,7 @@
         </DataTemplate>
     </UserControl.DataTemplates>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="16">
+    <Grid x:Name="Root" RowDefinitions="Auto,Auto,*,Auto">
 
         <!-- Top bar: title and account on the left, Sign out on the right -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
@@ -155,9 +263,9 @@
         </StackPanel>
 
         <StackPanel Grid.Row="1" Spacing="8" IsVisible="{Binding IsSignedIn}" Margin="0,0,0,12">
-        <WrapPanel Orientation="Horizontal">
-            <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="Character" />
-            <ComboBox Width="190" Margin="0,0,16,0" ItemsSource="{Binding Characters}" SelectedItem="{Binding SelectedCharacter}"
+        <WrapPanel Classes="topBar" Orientation="Horizontal">
+            <TextBlock Classes="wideOnly" VerticalAlignment="Center" Margin="0,0,8,0" Text="Character" />
+            <ComboBox Classes="charPick" ItemsSource="{Binding Characters}" SelectedItem="{Binding SelectedCharacter}"
                       PlaceholderText="Character" ToolTip.Tip="The character the app plans for and equips">
                 <ComboBox.ItemTemplate>
                     <DataTemplate x:DataType="prof:CharacterInfo">
@@ -165,8 +273,8 @@
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
             </ComboBox>
-            <TextBlock VerticalAlignment="Center" Margin="0,0,8,0" Text="Saved builds" />
-            <ComboBox Width="320" Margin="0,0,8,0" ItemsSource="{Binding VisibleSavedBuilds}" SelectedItem="{Binding SelectedSavedBuild}"
+            <TextBlock Classes="wideOnly" VerticalAlignment="Center" Margin="0,0,8,0" Text="Saved builds" />
+            <ComboBox Classes="buildPick" ItemsSource="{Binding VisibleSavedBuilds}" SelectedItem="{Binding SelectedSavedBuild}"
                       PlaceholderText="{Binding SavedBuildsPlaceholder}"
                       ToolTip.Tip="Builds for the selected character's class. Switch character to see your other builds.">
                 <ComboBox.ItemTemplate>
@@ -182,20 +290,26 @@
             <Button Margin="8,0,0,0" Classes="accent" Content="Best of my gear" Command="{Binding BestOfMyGearCommand}"
                     ToolTip.Tip="Re-picks and equips the best loadout from everything this character owns right now (gear, subclass, aspects, fragments and mods), guided by this season's popular builds" />
         </WrapPanel>
-        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
-            <TextBox Grid.Column="0" PlaceholderText="Build link, e.g. https://dim.gg/fu2wzta/ILLEGAL-WARLOCK-BUILD" Text="{Binding BuildUrl}" />
-            <Button Grid.Column="1" Margin="8,0,0,0" Content="Import build" Command="{Binding ImportBuildCommand}" />
-            <Button Grid.Column="2" Margin="8,0,0,0" Content="Re-check" Command="{Binding RecalculateCommand}"
-                    ToolTip.Tip="Recalculate the plan from the inventory already loaded" />
-            <Button Grid.Column="3" Margin="8,0,0,0" Classes="accent" Content="Optimize now" Command="{Binding OptimizeNowCommand}"
-                    ToolTip.Tip="Applies the current build: reloads your inventory (so new gear and unlocks count), then moves, equips, sets subclass and mods, and locks everything in the Plan tab" />
-            <CheckBox Grid.Column="4" Margin="12,0,0,0" Content="Auto-apply" IsChecked="{Binding AutoApply}"
-                      ToolTip.Tip="Run the plan automatically whenever a build is imported or the inventory is refreshed" />
-        </Grid>
+        <DockPanel>
+            <WrapPanel Classes="buildButtons" Orientation="Horizontal">
+                <Button Content="Import build" Command="{Binding ImportBuildCommand}" />
+                <Button Content="Re-check" Command="{Binding RecalculateCommand}"
+                        ToolTip.Tip="Recalculate the plan from the inventory already loaded" />
+                <Button Classes="accent" Content="Optimize now" Command="{Binding OptimizeNowCommand}"
+                        ToolTip.Tip="Applies the current build: reloads your inventory (so new gear and unlocks count), then moves, equips, sets subclass and mods, and locks everything in the Plan tab" />
+                <CheckBox Content="Auto-apply" IsChecked="{Binding AutoApply}"
+                          ToolTip.Tip="Run the plan automatically whenever a build is imported or the inventory is refreshed" />
+            </WrapPanel>
+            <TextBox VerticalAlignment="Center"
+                     PlaceholderText="Build link, e.g. https://dim.gg/fu2wzta/ILLEGAL-WARLOCK-BUILD" Text="{Binding BuildUrl}" />
+        </DockPanel>
         </StackPanel>
 
-        <!-- Main tabs -->
-        <TabControl x:Name="MainTabs" Grid.Row="2" IsVisible="{Binding IsSignedIn}">
+        <!-- Main tabs (on phones, picked with the Section dropdown instead of the tab row) -->
+        <DockPanel Grid.Row="2" IsVisible="{Binding IsSignedIn}">
+        <ComboBox x:Name="SectionPicker" DockPanel.Dock="Top" Classes="narrowOnly" HorizontalAlignment="Stretch"
+                  Margin="0,0,0,4" MaxDropDownHeight="600" />
+        <TabControl x:Name="MainTabs">
 
             <TabItem Tag="start" Header="Start here">
                 <ScrollViewer>
@@ -206,7 +320,7 @@
 
                         <Border Classes="card" Padding="14">
                             <StackPanel Spacing="8">
-                                <TextBlock FontWeight="SemiBold" Text="1. Pick your character (Character, at the top) and what you're playing" />
+                                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="1. Pick your character (Character, at the top) and what you're playing" />
                                 <Grid ColumnDefinitions="Auto,Auto,*">
                                     <TextBlock Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0" Text="I'm playing" />
                                     <ComboBox Grid.Column="1" Width="110" VerticalAlignment="Center" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding Mode}" />
@@ -227,7 +341,7 @@
 
                         <Border Classes="card" Padding="14">
                             <StackPanel Spacing="8">
-                                <TextBlock FontWeight="SemiBold" Text="3. Go to orbit or the Tower in game, then press the button" />
+                                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="3. Go to orbit or the Tower in game, then press the button" />
                                 <TextBlock Classes="dim" TextWrapping="Wrap"
                                            Text="Bungie only lets apps swap gear when you're not in an activity. The app moves gear out of your vault, equips it, sets your subclass and mods, and locks your new gear." />
                                 <Button Classes="accent" FontSize="16" Padding="24,10" Content="Set it up for me" Command="{Binding SetMeUpCommand}" />
@@ -253,12 +367,15 @@
             <TabItem Tag="inventory" Header="Inventory">
                 <Grid RowDefinitions="Auto,*">
                     <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="0,8,0,8">
-                        <TextBox Grid.Column="0" Width="260" VerticalAlignment="Center" PlaceholderText="Search the vault (name or type)" Text="{Binding VaultFilter}" />
-                        <TextBlock Grid.Column="1" Classes="dim" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                        <TextBox Grid.Column="0" Classes="vaultSearch" VerticalAlignment="Center" PlaceholderText="Search the vault (name or type)" Text="{Binding VaultFilter}" />
+                        <TextBlock Grid.Column="1" Classes="dim wideOnly" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
                                    Text="Drag gear onto a character or the vault to move it. Drop it on a character's big slot to equip it. Double-click to equip on the selected character." />
+                        <TextBlock Grid.Column="1" Classes="dim narrowOnly" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   Text="Double-tap an item to equip it. Swipe sideways to see every character and the vault." />
                     </Grid>
-                    <!-- Characters get fixed-width columns; the vault fills the rest, so nothing runs off screen. -->
-                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <!-- Characters get fixed-width columns; the vault fills the rest, so nothing runs off screen.
+                         On phones the columns are narrower and the whole grid scrolls sideways. -->
+                    <ScrollViewer Grid.Row="1" Classes="invScroll" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="0,0,10,0">
                             <Grid ColumnDefinitions="96,Auto,*" Margin="0,0,0,6">
                                 <ItemsControl Grid.Column="1" ItemsSource="{Binding InventoryColumns}">
@@ -304,15 +421,15 @@
 
             <TabItem Tag="recommended" Header="Recommended builds">
                 <Grid RowDefinitions="Auto,Auto,*">
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Margin="0,8,0,4">
+                    <WrapPanel Grid.Row="0" Classes="filters" Orientation="Horizontal" Margin="0,8,0,4">
                         <TextBlock VerticalAlignment="Center" Text="I'm playing" />
                         <ComboBox Width="110" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding Mode}"
                                   ToolTip.Tip="PvE = activities against the game (strikes, raids, dungeons). PvP = against other players (Crucible, Trials). Also changes which god rolls the Rolls tab looks for." />
                         <ComboBox Width="170" ItemsSource="{Binding RecClassOptions}" SelectedItem="{Binding RecClass}" />
                         <Button Content="Find builds" Command="{Binding FindBuildsCommand}"
                                 ToolTip.Tip="Fetch the latest popular builds now (they also update automatically every 12 hours)" />
-                        <ProgressBar Width="80" IsIndeterminate="True" IsVisible="{Binding IsLoadingRecs}" />
-                    </StackPanel>
+                        <ProgressBar Width="80" VerticalAlignment="Center" IsIndeterminate="True" IsVisible="{Binding IsLoadingRecs}" />
+                    </WrapPanel>
                     <TextBlock Grid.Row="1" Classes="dim" Margin="0,0,0,8" TextWrapping="Wrap"
                                Text="{Binding RecsInfo}" />
                     <ScrollViewer Grid.Row="2">
@@ -320,17 +437,9 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:RecRow">
                                     <Border Classes="card">
-                                        <Grid ColumnDefinitions="Auto,*,Auto">
-                                            <Image Grid.Column="0" Classes="icon" Width="56" Height="56" local:RemoteImage.Url="{Binding IconUrl}" />
-                                            <StackPanel Grid.Column="1" Spacing="3">
-                                                <TextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding Title}" />
-                                                <TextBlock Classes="dim" Text="{Binding Subtitle}" TextWrapping="Wrap" />
-                                                <TextBlock FontWeight="SemiBold" Text="{Binding FitText}" />
-                                                <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" />
-                                                <TextBlock Classes="dim" Text="{Binding OwnedText}" TextWrapping="Wrap" />
-                                                <TextBlock Foreground="#F0A060" Text="{Binding MissingText}" TextWrapping="Wrap" IsVisible="{Binding HasMissing}" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Top" Margin="12,0,0,0">
+                                        <DockPanel>
+                                            <Image DockPanel.Dock="Left" Classes="icon" Width="56" Height="56" local:RemoteImage.Url="{Binding IconUrl}" />
+                                            <StackPanel Classes="recButtons" Spacing="6" VerticalAlignment="Top">
                                                 <Button Classes="accent" HorizontalAlignment="Stretch" Content="Use this build"
                                                         ToolTip.Tip="Make this your active build. The Plan tab then shows the steps to set it up."
                                                         Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).UseRecommendationCommand}"
@@ -339,7 +448,15 @@
                                                         Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenLinkCommand}"
                                                         CommandParameter="{Binding DimUrl}" />
                                             </StackPanel>
-                                        </Grid>
+                                            <StackPanel Spacing="3">
+                                                <TextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="dim" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+                                                <TextBlock FontWeight="SemiBold" Text="{Binding FitText}" />
+                                                <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="dim" Text="{Binding OwnedText}" TextWrapping="Wrap" />
+                                                <TextBlock Foreground="#F0A060" Text="{Binding MissingText}" TextWrapping="Wrap" IsVisible="{Binding HasMissing}" />
+                                            </StackPanel>
+                                        </DockPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -369,7 +486,7 @@
                     <ScrollViewer Grid.Row="2">
                         <StackPanel Margin="0,0,8,8">
                             <TextBlock Classes="h2" Text="Subclass" />
-                            <ComboBox Width="420" ItemsSource="{Binding Editor.SubclassOptions}" SelectedItem="{Binding Editor.SelectedSubclass}"
+                            <ComboBox Classes="subclassPick" ItemsSource="{Binding Editor.SubclassOptions}" SelectedItem="{Binding Editor.SelectedSubclass}"
                                       PlaceholderText="Choose a subclass" />
                             <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Editor.SubclassSockets}">
                                 <ItemsControl.ItemsPanel>
@@ -398,7 +515,7 @@
                                                     <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" MaxDropDownHeight="500"
                                                               ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" />
                                                 </Grid>
-                                                <ItemsControl Margin="130,0,0,0" ItemsSource="{Binding Mods}">
+                                                <ItemsControl Classes="slotMods" ItemsSource="{Binding Mods}">
                                                     <ItemsControl.ItemsPanel>
                                                         <ItemsPanelTemplate>
                                                             <WrapPanel />
@@ -442,14 +559,14 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:RollRow">
                                     <Border Classes="card">
-                                        <Grid ColumnDefinitions="Auto,*,170">
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
                                             <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
                                             <StackPanel Grid.Column="1" Spacing="2">
-                                                <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
-                                                <TextBlock Classes="dim" Text="{Binding Detail}" />
+                                                <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="dim" Text="{Binding Detail}" TextWrapping="Wrap" />
                                                 <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" />
                                             </StackPanel>
-                                            <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                            <StackPanel Grid.Column="2" Margin="10,0,0,0" MinWidth="90" HorizontalAlignment="Right">
                                                 <TextBlock HorizontalAlignment="Right" FontWeight="SemiBold" Text="{Binding Verdict}" />
                                                 <TextBlock HorizontalAlignment="Right" Classes="dim" Text="{Binding Grade}" />
                                             </StackPanel>
@@ -486,17 +603,17 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SlotRow">
                                     <Border Classes="card">
-                                        <Grid ColumnDefinitions="Auto,160,*,Auto">
+                                        <Grid ColumnDefinitions="Auto,Auto,*,Auto">
                                             <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Classes="dim" Text="{Binding Slot}" />
-                                                <TextBlock Text="{Binding Marker}" />
+                                            <StackPanel Grid.Column="1" Classes="slotName" VerticalAlignment="Center">
+                                                <TextBlock Classes="dim" Text="{Binding Slot}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Marker}" TextWrapping="Wrap" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                                <TextBlock FontWeight="SemiBold" Text="{Binding Wanted}" />
-                                                <TextBlock Classes="dim" Text="{Binding Have, StringFormat='Using: {0}'}" />
+                                                <TextBlock FontWeight="SemiBold" Text="{Binding Wanted}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="dim" Text="{Binding Have, StringFormat='Using: {0}'}" TextWrapping="Wrap" />
                                             </StackPanel>
-                                            <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="{Binding Status}" />
+                                            <TextBlock Grid.Column="3" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Status}" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -685,6 +802,7 @@
                 </ScrollViewer>
             </TabItem>
         </TabControl>
+        </DockPanel>
 
         <!-- Status bar -->
         <Grid Grid.Row="3" ColumnDefinitions="Auto,*" Margin="0,10,0,0">

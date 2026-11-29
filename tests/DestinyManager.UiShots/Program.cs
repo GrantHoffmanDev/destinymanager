@@ -1,5 +1,5 @@
 ﻿// Renders the real app window off-screen (with the signed-in user's live data) and saves a PNG
-// per tab, at a normal and a narrow window width, so the layout can be reviewed without a screen.
+// per tab, at a normal, a narrow and a phone-sized window width, so the layout can be reviewed without a screen.
 // Read-only: it loads data but never presses Optimize, Lock or any other button that changes gear.
 // Usage: dotnet run --project tests/DestinyManager.UiShots -- <output folder>
 
@@ -44,9 +44,10 @@ Pump(() => false, TimeSpan.FromSeconds(4)); // let icons load
 Console.WriteLine("Status: " + vm.Status);
 
 var tabs = view.FindControl<TabControl>("MainTabs")!;
-foreach (var (width, label) in new[] { (1280.0, "wide"), (1100.0, "narrow") })
+foreach (var (width, height, label) in new[] { (1280.0, 860.0, "wide"), (1100.0, 860.0, "narrow"), (390.0, 844.0, "phone") })
 {
     window.Width = width;
+    window.Height = height;
     for (var i = 0; i < tabs.ItemCount; i++)
     {
         tabs.SelectedIndex = i;

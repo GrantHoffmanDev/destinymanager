@@ -111,7 +111,8 @@ public partial class MainView
 
     void OnTabPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        // Touch: a tap switches tabs; reordering is for mouse users only.
+        if (e.Pointer.Type == PointerType.Touch || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         _dragTab = TabFrom(e.Source);
         _tabDragging = false;
         _tabPressPoint = e.GetPosition(this);

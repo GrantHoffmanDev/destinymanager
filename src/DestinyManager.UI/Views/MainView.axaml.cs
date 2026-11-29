@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -29,6 +30,59 @@ public partial class MainView : UserControl
         AddHandler(DoubleTappedEvent, OnDoubleTapped, RoutingStrategies.Bubble);
 
         InitTabReordering();
+
+        // Phone-sized screens get the "narrow" layout (styles in MainView.axaml).
+        SizeChanged += (_, _) => UpdateNarrow();
+        DataContextChanged += (_, _) =>
+        {
+            UpdateNarrow();
+            if (Vm is { } vm)
+                vm.PropertyChanged += (_, e) =>
+                {
+                    // Tab headers carry counts ("Plan (18)"): keep the Section dropdown's names current.
+                    if (e.PropertyName?.EndsWith("Header", StringComparison.Ordinal) == true) RefreshSections();
+                };
+        };
+
+        MainTabs.SelectionChanged += (_, e) =>
+        {
+            if (ReferenceEquals(e.Source, MainTabs)) RefreshSections(); // not a dropdown inside a tab
+        };
+        SectionPicker.SelectionChanged += (_, e) =>
+        {
+            e.Handled = true;
+            if (!_syncingSections && SectionPicker.SelectedIndex >= 0) MainTabs.SelectedIndex = SectionPicker.SelectedIndex;
+        };
+    }
+
+    public const double NarrowWidth = 760;
+    bool _syncingSections;
+
+    void UpdateNarrow()
+    {
+        var narrow = Bounds.Width > 0 && Bounds.Width < NarrowWidth;
+        if (Root.Classes.Contains("narrow") != narrow)
+        {
+            Root.Classes.Set("narrow", narrow);
+            RefreshSections();
+        }
+        if (Vm is { } vm && vm.IsNarrow != narrow) vm.IsNarrow = narrow;
+    }
+
+    /// <summary>Phones: the Section dropdown lists the tabs (in their current order) and follows the selected one.</summary>
+    void RefreshSections()
+    {
+        if (!Root.Classes.Contains("narrow")) return;
+        _syncingSections = true;
+        try
+        {
+            SectionPicker.ItemsSource = MainTabs.Items.OfType<TabItem>().Select(t => t.Header?.ToString() ?? "").ToList();
+            SectionPicker.SelectedIndex = MainTabs.SelectedIndex;
+        }
+        finally
+        {
+            _syncingSections = false;
+        }
     }
 
     MainViewModel? Vm => DataContext as MainViewModel;
@@ -53,7 +107,13 @@ public partial class MainView : UserControl
 
     void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        // Touch drags scroll the page; moving gear by finger would be too easy to do by accident.
+        // On touch screens, double-tap an item to equip it instead.
+        if (e.Pointer.Type == PointerType.Touch || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            _dragTile = null;
+            return;
+        }
         _dragTile = TileFrom(e.Source);
         _dragging = false;
         _pressPoint = e.GetPosition(this);

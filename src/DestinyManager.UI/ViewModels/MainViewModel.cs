@@ -973,9 +973,13 @@ public partial class MainViewModel : ViewModelBase
 
     // ------------------------------------------------------------ inventory tab (manual moves)
 
-    const double CharacterColumnWidth = 226;
-    const double VaultColumnWidth = double.NaN; // fills whatever width is left
+    /// <summary>True on phone-sized screens (set by the view): the Inventory tab scrolls sideways instead.</summary>
+    [ObservableProperty] public partial bool IsNarrow { get; set; }
 
+    double CharacterColumnWidth => IsNarrow ? 176 : 226;
+    double VaultColumnWidth => IsNarrow ? 340 : double.NaN; // on wide screens the vault fills whatever width is left
+
+    partial void OnIsNarrowChanged(bool value) => BuildInventory();
     partial void OnVaultFilterChanged(string value) => BuildInventory();
 
     void BuildInventory()
