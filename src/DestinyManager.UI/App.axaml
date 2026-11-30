@@ -8,6 +8,81 @@
         <local:ViewLocator />
     </Application.DataTemplates>
 
+    <!-- Destiny-style look on top of the Fluent controls: deep navy-black, flat panels with thin light outlines,
+         sharp corners, a gold accent (primary buttons, selected tab, ticks) and a white outline on hover. -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+                    <Color x:Key="DmGold">#E2B85A</Color>
+                    <SolidColorBrush x:Key="DmGoldBrush" Color="#E2B85A" />
+                    <SolidColorBrush x:Key="DmGoldHoverBrush" Color="#F3D07E" />
+                    <SolidColorBrush x:Key="DmOutline" Color="#2EFFFFFF" />
+                    <SolidColorBrush x:Key="DmOutlineHover" Color="#D9FFFFFF" />
+
+                    <!-- Buttons -->
+                    <SolidColorBrush x:Key="ButtonBackground" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#26FFFFFF" />
+                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#0AFFFFFF" />
+                    <SolidColorBrush x:Key="ButtonBorderBrush" Color="#2EFFFFFF" />
+                    <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#D9FFFFFF" />
+                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#80FFFFFF" />
+                    <SolidColorBrush x:Key="AccentButtonBackground" Color="#E2B85A" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#F3D07E" />
+                    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#C49A40" />
+                    <SolidColorBrush x:Key="AccentButtonForeground" Color="#10131A" />
+                    <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#10131A" />
+                    <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#10131A" />
+                    <SolidColorBrush x:Key="AccentButtonBorderBrush" Color="#F3D07E" />
+                    <SolidColorBrush x:Key="AccentButtonBorderBrushPointerOver" Color="White" />
+                    <SolidColorBrush x:Key="AccentButtonBorderBrushPressed" Color="#F3D07E" />
+
+                    <!-- Text boxes and dropdowns -->
+                    <SolidColorBrush x:Key="TextControlBackground" Color="#B30B1019" />
+                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#CC111824" />
+                    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#E60B1019" />
+                    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#2EFFFFFF" />
+                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#80FFFFFF" />
+                    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#E2B85A" />
+                    <SolidColorBrush x:Key="ComboBoxBackground" Color="#B30B1019" />
+                    <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="#B30B1019" />
+                    <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#CC1A2332" />
+                    <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#B30B1019" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#2EFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#D9FFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#80FFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxBackgroundBorderBrushFocused" Color="#E2B85A" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#F2121A27" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#40FFFFFF" />
+
+                    <!-- Tick boxes, tabs, tooltips, scroll bars -->
+                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#E2B85A" />
+                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#F3D07E" />
+                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#C49A40" />
+                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#E2B85A" />
+                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#F3D07E" />
+                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="#C49A40" />
+                    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#10131A" />
+                    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#10131A" />
+                    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="#10131A" />
+                    <SolidColorBrush x:Key="TabItemHeaderPillFill" Color="#E2B85A" />
+                    <SolidColorBrush x:Key="TabItemHeaderForeground" Color="#99FFFFFF" />
+                    <SolidColorBrush x:Key="TabItemHeaderForegroundPointerOver" Color="White" />
+                    <SolidColorBrush x:Key="TabItemHeaderForegroundSelected" Color="White" />
+                    <SolidColorBrush x:Key="ToolTipBackground" Color="#F2101722" />
+                    <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#59E2B85A" />
+                    <SolidColorBrush x:Key="ScrollBarThumbBackground" Color="#59FFFFFF" />
+
+                    <!-- Destiny menus are square-cornered -->
+                    <CornerRadius x:Key="ControlCornerRadius">0</CornerRadius>
+                    <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
+                    <CornerRadius x:Key="ComboBoxItemCornerRadius">0</CornerRadius>
+                    <CornerRadius x:Key="ComboBoxDropDownButtonBackgroundCornerRadius">0</CornerRadius>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
     <Application.Styles>
         <Fluent2Theme />
     </Application.Styles>

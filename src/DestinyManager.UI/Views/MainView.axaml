@@ -9,30 +9,71 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
         x:Class="DestinyManager.App.Views.MainView"
-        x:DataType="vm:MainViewModel">
+        x:DataType="vm:MainViewModel" Classes="destiny">
 
     <Design.DataContext>
         <vm:MainViewModel />
     </Design.DataContext>
 
     <UserControl.Styles>
+        <!-- Destiny-style look (colors for the standard controls are in App.axaml): deep navy-black background,
+             flat dark panels with thin light outlines, square corners, gold for what matters, spaced capitals for headings. -->
+        <Style Selector=":is(UserControl).destiny">
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                    <GradientStop Offset="0" Color="#18233A" />
+                    <GradientStop Offset="0.45" Color="#0D1320" />
+                    <GradientStop Offset="1" Color="#07090F" />
+                </LinearGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="TextBlock.brand">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="4" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
         <Style Selector="TextBlock.h1">
             <Setter Property="FontSize" Value="22" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="0.5" />
         </Style>
         <Style Selector="TextBlock.h2">
-            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,12,0,6" />
+            <Setter Property="LetterSpacing" Value="2" />
+            <Setter Property="Foreground" Value="#E2B85A" />
+            <Setter Property="Margin" Value="0,16,0,8" />
         </Style>
         <Style Selector="TextBlock.dim">
             <Setter Property="Opacity" Value="0.7" />
         </Style>
+        <Style Selector="Button.accent">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TabItem">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="LetterSpacing" Value="0.5" />
+        </Style>
         <Style Selector="Border.card">
-            <Setter Property="Background" Value="#14FFFFFF" />
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Background" Value="#B3111A28" />
+            <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="10" />
             <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style Selector="Border.card:pointerover">
+            <Setter Property="BorderBrush" Value="#59FFFFFF" />
+        </Style>
+        <Style Selector="Border.statusLine">
+            <Setter Property="Height" Value="1" />
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Offset="0" Color="#99E2B85A" />
+                    <GradientStop Offset="0.35" Color="#26FFFFFF" />
+                    <GradientStop Offset="1" Color="#00FFFFFF" />
+                </LinearGradientBrush>
+            </Setter>
         </Style>
         <Style Selector="Image.icon">
             <Setter Property="Width" Value="40" />
@@ -61,8 +102,9 @@
             <Setter Property="BorderBrush" Value="White" />
         </Style>
         <Style Selector="Border.cell">
-            <Setter Property="Background" Value="#10FFFFFF" />
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Background" Value="#990C121C" />
+            <Setter Property="BorderBrush" Value="#17FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="6" />
             <Setter Property="Margin" Value="0,0,8,0" />
             <Setter Property="MinHeight" Value="70" />
@@ -71,28 +113,44 @@
             <Setter Property="Opacity" Value="0.3" />
         </Style>
         <Style Selector="Border.cell.droptarget">
-            <Setter Property="Background" Value="#3348A0FF" />
+            <Setter Property="Background" Value="#33E2B85A" />
         </Style>
         <Style Selector="Border.equipSlot.droptarget">
-            <Setter Property="BorderBrush" Value="#48A0FF" />
+            <Setter Property="BorderBrush" Value="#E2B85A" />
         </Style>
 
         <!-- Sign-in screen -->
         <Style Selector="Border.welcome">
-            <Setter Property="Background" Value="#1AFFFFFF" />
-            <Setter Property="BorderBrush" Value="#22FFFFFF" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Background" Value="#E00E1520" />
+            <!-- Gold along the top edge, fading into a thin light outline -->
+            <Setter Property="BorderBrush">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                    <GradientStop Offset="0" Color="#E2B85A" />
+                    <GradientStop Offset="0.02" Color="#E2B85A" />
+                    <GradientStop Offset="0.03" Color="#33FFFFFF" />
+                    <GradientStop Offset="1" Color="#1AFFFFFF" />
+                </LinearGradientBrush>
+            </Setter>
+            <Setter Property="BorderThickness" Value="1,3,1,1" />
             <Setter Property="Padding" Value="32,28" />
             <Setter Property="MaxWidth" Value="480" />
-            <Setter Property="BoxShadow" Value="0 8 32 0 #66000000" />
+            <Setter Property="BoxShadow" Value="0 12 40 0 #99000000" />
         </Style>
         <Style Selector="Grid#Root.narrow Border.welcome">
             <Setter Property="Padding" Value="20,22" />
         </Style>
         <Style Selector="TextBlock.welcomeTitle">
-            <Setter Property="FontSize" Value="30" />
-            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="26" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="5" />
+        </Style>
+        <Style Selector="Grid#Root.narrow TextBlock.welcomeTitle">
+            <Setter Property="FontSize" Value="21" />
+            <Setter Property="LetterSpacing" Value="3" />
+        </Style>
+        <Style Selector="Grid#Root.narrow TextBlock.brand">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="LetterSpacing" Value="2" />
         </Style>
         <Style Selector="Button.signIn">
             <Setter Property="FontSize" Value="16" />
@@ -103,7 +161,7 @@
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="#7CC4FF" />
+            <Setter Property="Foreground" Value="#E2B85A" />
             <Setter Property="Cursor" Value="Hand" />
         </Style>
         <Style Selector="Button.link:pointerover /template/ ContentPresenter">
@@ -281,8 +339,8 @@
         <!-- Top bar: title and account on the left, Sign out on the right -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12" IsVisible="{Binding IsSignedIn}">
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                <TextBlock Classes="h1" Text="Destiny Manager" />
-                <TextBlock Classes="dim" VerticalAlignment="Center" Text="{Binding AccountName}" />
+                <TextBlock Classes="brand" Text="DESTINY MANAGER" />
+                <TextBlock Classes="dim wideOnly" VerticalAlignment="Center" Text="{Binding AccountName}" />
             </StackPanel>
             <Button Grid.Column="1" Content="Sign out" Command="{Binding SignOutCommand}"
                     IsVisible="{Binding IsSignedIn}" />
@@ -294,7 +352,7 @@
             <Border Classes="welcome" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,24">
                 <StackPanel Spacing="18">
                     <StackPanel Spacing="6">
-                        <TextBlock Classes="welcomeTitle" HorizontalAlignment="Center" Text="Destiny Manager" />
+                        <TextBlock Classes="welcomeTitle" HorizontalAlignment="Center" Text="DESTINY MANAGER" />
                         <TextBlock Classes="dim" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" FontSize="15"
                                    Text="A strong Destiny 2 loadout from the gear you already own. No research needed." />
                     </StackPanel>
@@ -304,7 +362,7 @@
                     <StackPanel Spacing="10">
                         <StackPanel.Styles>
                             <Style Selector="TextBlock.tick">
-                                <Setter Property="Foreground" Value="#7CC4FF" />
+                                <Setter Property="Foreground" Value="#E2B85A" />
                                 <Setter Property="FontWeight" Value="Bold" />
                                 <Setter Property="Margin" Value="0,0,10,0" />
                             </Style>
@@ -334,7 +392,7 @@
                             <Button Grid.Column="1" Margin="8,0,0,0" Content="Finish sign-in" Command="{Binding CompletePastedSignInCommand}" />
                         </Grid>
                         <TextBlock Classes="dim" FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding SignInPrivacyNote}" />
-                        <TextBlock FontSize="12" Foreground="#7CC4FF" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding Status}" />
+                        <TextBlock FontSize="12" Foreground="#E2B85A" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding Status}" />
                     </StackPanel>
 
                     <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center">
@@ -446,7 +504,7 @@
                             </StackPanel>
                         </Border>
 
-                        <TextBlock Classes="h2" Text="Words you'll see in this app" />
+                        <TextBlock Classes="h2" Text="WORDS YOU'LL SEE IN THIS APP" />
                         <TextBlock TextWrapping="Wrap" LineHeight="22"
                                    Text="God roll: a weapon whose random perks are the ones players agree are best.&#10;Meta: gear lots of players are using right now because it's strong this season.&#10;Infuse: feed a higher-level item into a lower-level one so the one you like becomes stronger. You do this in game.&#10;Dismantle: break down an item you don't need for materials. You do this in game.&#10;Exotic: a rare item with a unique ability (gold border). You can wear one exotic weapon and one exotic armor piece at a time.&#10;Mods: small upgrades you slot into armor. Each piece has limited energy for them.&#10;Aspects and fragments: the parts of your subclass you choose to change how your abilities work." />
                     </StackPanel>
@@ -600,7 +658,7 @@
                     <TextBlock Grid.Row="1" Classes="dim" Margin="0,0,0,8" TextWrapping="Wrap" Text="{Binding Editor.Info}" />
                     <ScrollViewer Grid.Row="2">
                         <StackPanel Margin="0,0,8,8">
-                            <TextBlock Classes="h2" Text="Subclass" />
+                            <TextBlock Classes="h2" Text="SUBCLASS" />
                             <ComboBox Classes="subclassPick" ItemsSource="{Binding Editor.SubclassOptions}" SelectedItem="{Binding Editor.SelectedSubclass}"
                                       PlaceholderText="Choose a subclass" />
                             <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Editor.SubclassSockets}">
@@ -619,7 +677,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <TextBlock Classes="h2" Text="Gear and armor mods" />
+                            <TextBlock Classes="h2" Text="GEAR AND ARMOR MODS" />
                             <ItemsControl ItemsSource="{Binding Editor.Slots}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:EditorSlot">
@@ -713,7 +771,7 @@
                             </StackPanel>
                         </Border>
 
-                        <TextBlock Classes="h2" Text="Gear" />
+                        <TextBlock Classes="h2" Text="GEAR" />
                         <ItemsControl ItemsSource="{Binding Slots}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SlotRow">
@@ -735,7 +793,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <TextBlock Classes="h2" Text="Subclass: abilities, aspects and fragments" />
+                        <TextBlock Classes="h2" Text="SUBCLASS: ABILITIES, ASPECTS AND FRAGMENTS" />
                         <ItemsControl ItemsSource="{Binding SubclassChoices}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -758,7 +816,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <TextBlock Classes="h2" Text="Artifact perks (pick these in game)" />
+                        <TextBlock Classes="h2" Text="ARTIFACT PERKS (PICK THESE IN GAME)" />
                         <ItemsControl ItemsSource="{Binding ArtifactPerks}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -777,7 +835,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <TextBlock Classes="h2" Text="Armor mods" />
+                        <TextBlock Classes="h2" Text="ARMOR MODS" />
                         <ItemsControl ItemsSource="{Binding Mods}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="x:String">
@@ -925,7 +983,8 @@
         </DockPanel>
 
         <!-- Status bar -->
-        <Grid Grid.Row="3" ColumnDefinitions="Auto,*" Margin="0,10,0,0" IsVisible="{Binding IsSignedIn}">
+        <Border Grid.Row="3" Classes="statusLine" VerticalAlignment="Top" Margin="0,4,0,0" IsVisible="{Binding IsSignedIn}" />
+        <Grid Grid.Row="3" ColumnDefinitions="Auto,*" Margin="0,12,0,0" IsVisible="{Binding IsSignedIn}">
             <ProgressBar Grid.Column="0" Width="80" Margin="0,0,10,0" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
             <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" />
         </Grid>
@@ -938,11 +997,11 @@
             </Border>
             <!-- Tab being dragged: a floating copy of the tab that follows the mouse -->
             <Border x:Name="TabGhost" IsVisible="False" Padding="14,8" CornerRadius="6"
-                    Background="#E6304A6E" BorderBrush="#48A0FF" BorderThickness="1" BoxShadow="0 4 12 0 #80000000">
+                    Background="#E6182233" BorderBrush="#E2B85A" BorderThickness="1" BoxShadow="0 4 12 0 #80000000">
                 <TextBlock x:Name="TabGhostText" FontWeight="SemiBold" Foreground="White" />
             </Border>
             <!-- Where the tab will land -->
-            <Border x:Name="TabDropBar" IsVisible="False" Width="4" CornerRadius="2" Background="#48A0FF" />
+            <Border x:Name="TabDropBar" IsVisible="False" Width="4" CornerRadius="2" Background="#E2B85A" />
 
         </Canvas>
     </Grid>
