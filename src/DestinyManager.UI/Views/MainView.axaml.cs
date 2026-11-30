@@ -46,14 +46,33 @@ public partial class MainView : UserControl
 
         MainTabs.SelectionChanged += (_, e) =>
         {
-            if (ReferenceEquals(e.Source, MainTabs)) RefreshSections(); // not a dropdown inside a tab
+            // A section or one of its pages changed (not a dropdown inside a page).
+            if (e.Source is TabControl tc && (ReferenceEquals(tc, MainTabs) || tc.Classes.Contains("subTabs"))) RefreshSections();
         };
         SectionPicker.SelectionChanged += (_, e) =>
         {
             e.Handled = true;
-            if (!_syncingSections && SectionPicker.SelectedIndex >= 0) MainTabs.SelectedIndex = SectionPicker.SelectedIndex;
+            if (_syncingSections || SectionPicker.SelectedIndex < 0 || SectionPicker.SelectedIndex >= _pages.Count) return;
+            var (section, sub, page) = _pages[SectionPicker.SelectedIndex];
+            MainTabs.SelectedItem = section;
+            if (sub is not null) sub.SelectedItem = page;
         };
     }
+
+    /// <summary>Section names for the phone dropdown ("Gear › Inventory").</summary>
+    static readonly System.Collections.Generic.Dictionary<string, string> SectionNames = new()
+    {
+        ["start"] = "Start here",
+        ["gear"] = "Gear",
+        ["builds"] = "Builds",
+        ["yourplan"] = "Your plan",
+    };
+
+    /// <summary>Every page the phone dropdown lists: its section, the section's page tabs (if any) and the page.</summary>
+    System.Collections.Generic.List<(TabItem section, TabControl? sub, TabItem page)> _pages = [];
+
+    /// <summary>Import build ▾ → Import: close the link box (the command does the import).</summary>
+    void OnImportClicked(object? sender, RoutedEventArgs e) => ImportMenuButton.Flyout?.Hide();
 
     public const double NarrowWidth = 760;
     bool _syncingSections;
@@ -69,15 +88,38 @@ public partial class MainView : UserControl
         if (Vm is { } vm && vm.IsNarrow != narrow) vm.IsNarrow = narrow;
     }
 
-    /// <summary>Phones: the Section dropdown lists the tabs (in their current order) and follows the selected one.</summary>
+    /// <summary>
+    /// Phones: one dropdown lists every page ("Gear › Inventory", in the sections' current order) and follows
+    /// the selected one, in place of the section and page tab rows.
+    /// </summary>
     void RefreshSections()
     {
         if (!Root.Classes.Contains("narrow")) return;
         _syncingSections = true;
         try
         {
-            SectionPicker.ItemsSource = MainTabs.Items.OfType<TabItem>().Select(t => t.Header?.ToString() ?? "").ToList();
-            SectionPicker.SelectedIndex = MainTabs.SelectedIndex;
+            _pages = [];
+            var labels = new System.Collections.Generic.List<string>();
+            foreach (var section in MainTabs.Items.OfType<TabItem>())
+            {
+                var name = SectionNames.TryGetValue(section.Tag as string ?? "", out var known) ? known : section.Header?.ToString() ?? "";
+                if (section.Content is TabControl sub)
+                {
+                    foreach (var page in sub.Items.OfType<TabItem>())
+                    {
+                        _pages.Add((section, sub, page));
+                        labels.Add($"{name}  ›  {page.Header}");
+                    }
+                }
+                else
+                {
+                    _pages.Add((section, null, section));
+                    labels.Add(name);
+                }
+            }
+            SectionPicker.ItemsSource = labels;
+            SectionPicker.SelectedIndex = _pages.FindIndex(p => ReferenceEquals(p.section, MainTabs.SelectedItem)
+                && (p.sub is null || ReferenceEquals(p.page, p.sub.SelectedItem)));
         }
         finally
         {

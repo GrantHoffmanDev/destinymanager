@@ -113,7 +113,8 @@ public partial class MainView
     {
         // Touch: a tap switches tabs; reordering is for mouse users only.
         if (e.Pointer.Type == PointerType.Touch || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        _dragTab = TabFrom(e.Source);
+        // Only sections can be moved; the pages inside a section keep their order.
+        _dragTab = TabFrom(e.Source) is { } t && Tabs().Contains(t) ? t : null;
         _tabDragging = false;
         _tabPressPoint = e.GetPosition(this);
     }

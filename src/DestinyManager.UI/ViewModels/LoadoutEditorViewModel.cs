@@ -300,6 +300,6 @@ public sealed partial class LoadoutEditorViewModel(Func<string, string, string, 
         _sourceUrl ??= "custom:" + Guid.NewGuid().ToString("N");
         var json = BuildImporter.ToDimJson(Name.Trim(), _character!.ClassType, items, mods);
         await save(Name.Trim(), _sourceUrl, json);
-        Info = $"Saved \"{Name.Trim()}\". It's now the active build in Saved builds; check the Plan tab, then Optimize now or Run steps.";
+        Info = $"Saved \"{Name.Trim()}\". It's now the active build in Saved builds; check Your plan, then Optimize now or Run steps.";
     }
 }

@@ -85,8 +85,9 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial bool AutoApply { get; set; }
     /// <summary>Lock the gear a build uses when it's applied (Inventory tab toggle).</summary>
     [ObservableProperty] public partial bool AutoLock { get; set; }
-    [ObservableProperty] public partial string PlanHeader { get; set; } = "Plan";
-    [ObservableProperty] public partial string FarmHeader { get; set; } = "Farm";
+    [ObservableProperty] public partial string PlanHeader { get; set; } = "Steps";
+    [ObservableProperty] public partial string PlanSectionHeader { get; set; } = "YOUR PLAN";
+    [ObservableProperty] public partial string FarmHeader { get; set; } = "Missing gear";
     [ObservableProperty] public partial string DismantleHeader { get; set; } = "Dismantle";
     [ObservableProperty] public partial string InfuseHeader { get; set; } = "Infuse";
     [ObservableProperty] public partial string NotesHeader { get; set; } = "Notes";
@@ -104,7 +105,7 @@ public partial class MainViewModel : ViewModelBase
 
     [ObservableProperty] public partial string VaultFilter { get; set; } = "";
     [ObservableProperty] public partial string RollsFilter { get; set; } = "Needs action";
-    [ObservableProperty] public partial string RollsHeader { get; set; } = "Rolls";
+    [ObservableProperty] public partial string RollsHeader { get; set; } = "Weapon rolls";
 
     public string[] RollsFilters { get; } = ["Needs action", "All", "✕ Dismantle", "↑ Infusion fuel", "Review", "★ God roll", "Keep"];
     public ObservableCollection<RollRow> Rolls { get; } = [];
@@ -222,12 +223,12 @@ public partial class MainViewModel : ViewModelBase
             var advice = r.Missing.Count == 0
                 ? "You own everything this build uses. Click Use this build and the app will set it up for you."
                 : r.Missing.Any(m => m.EndsWith("(exotic)"))
-                    ? "This build depends on an exotic armor piece you don't have yet. Use this build to see where to get it in the Farm tab."
+                    ? "This build depends on an exotic armor piece you don't have yet. Use this build to see where to get it in Your plan › Missing gear."
                     : missingWeapons == 0
                         ? "You have all the weapons and the exotic. The missing armor can be swapped for armor you already have, so you can play it now."
                         : missingArmor == 0
-                            ? $"You're missing {missingWeapons} weapon{(missingWeapons == 1 ? "" : "s")}. Use this build to see where to get {(missingWeapons == 1 ? "it" : "them")} in the Farm tab."
-                            : $"You're missing {missingWeapons} weapon{(missingWeapons == 1 ? "" : "s")} and some armor. Use this build to see where to get them in the Farm tab; other armor can stand in meanwhile.";
+                            ? $"You're missing {missingWeapons} weapon{(missingWeapons == 1 ? "" : "s")}. Use this build to see where to get {(missingWeapons == 1 ? "it" : "them")} in Your plan › Missing gear."
+                            : $"You're missing {missingWeapons} weapon{(missingWeapons == 1 ? "" : "s")} and some armor. Use this build to see where to get them in Your plan › Missing gear; other armor can stand in meanwhile.";
             Recommendations.Add(new RecRow(
                 r,
                 r.Plan.Name,
@@ -263,7 +264,7 @@ public partial class MainViewModel : ViewModelBase
         BuildUrl = row.DimUrl;
         Recalculate();
         Status = $"\"{row.Title}\" is now your active build" + (switching ? $" and your {SelectedCharacter?.ClassName} is selected" : "") +
-                 ". Open the Plan tab to see the steps, or the Farm tab for what you're missing.";
+                 ". Open Your plan to see the steps and what you're missing.";
     }
 
     /// <summary>Meta weapons: weapons in this season's popular builds, in your saved builds, or on your meta list.</summary>
@@ -356,7 +357,7 @@ public partial class MainViewModel : ViewModelBase
         var dismantle = _result.Rolls.Count(r => r.Verdict == RollVerdict.Dismantle);
         var fuel = _result.Rolls.Count(r => r.Verdict == RollVerdict.InfusionFuel);
         var god = _result.Rolls.Count(r => r.Verdict == RollVerdict.GodRoll);
-        RollsHeader = $"Rolls (★{god} ↑{fuel} ✕{dismantle})";
+        RollsHeader = $"Weapon rolls (★{god} ↑{fuel} ✕{dismantle})";
     }
 
     public ObservableCollection<InventoryColumn> InventoryColumns { get; } = [];
@@ -444,7 +445,7 @@ public partial class MainViewModel : ViewModelBase
             _build = null;
             OnPropertyChanged(nameof(SavedBuildsPlaceholder));
             BuildName = $"No build chosen for your {ch.ClassName} yet";
-            BuildDetail = "Use Start here or Recommended builds, make one in the Loadout editor, or paste a build link above.";
+            BuildDetail = "Use Start here or Builds › Recommended, make one in the Loadout editor, or use Import build at the top.";
             BuildUrl = "";
             ArtifactPerks.Clear();
             SelectSavedQuietly(null);
@@ -533,7 +534,7 @@ public partial class MainViewModel : ViewModelBase
         if (_profile is not null) Recalculate(); // add or drop the lock steps in the plan
         Status = value
             ? "Auto-lock is on: gear a build uses gets locked when you apply it."
-            : "Auto-lock is off: applying a build won't lock anything. \"Lock keepers\" on the weapons tab still works.";
+            : "Auto-lock is off: applying a build won't lock anything. \"Lock keepers\" in Gear › Weapon rolls still works.";
     }
 
     partial void OnAutoApplyChanged(bool value)
@@ -929,7 +930,7 @@ public partial class MainViewModel : ViewModelBase
                 foreach (var farm in _result.Farm.Take(4))
                     QuickResults.Add($"➜ Worth getting: {farm.Item}. {farm.Where.Split('\n')[0]}");
             }
-            QuickResults.Add("Want something different? Try the Recommended builds tab, or change anything in the Loadout editor.");
+            QuickResults.Add("Want something different? Try Builds › Recommended, or change anything in the Loadout editor.");
         });
     }
 
@@ -1252,7 +1253,7 @@ public partial class MainViewModel : ViewModelBase
             Status = ran.Count == 0
                 ? $"Your {ch.ClassName} already has the best of your gear for {Mode} equipped. " + Summary()
                 : $"Best of my gear ({Mode}, {ch.ClassName}): {done} of {ran.Count} steps done" + (failed > 0 ? $", {failed} failed (see Notes; most often that's from being in an activity). " : ". ") +
-                  "The Loadout tab explains each pick; Infuse and Farm show what to do next.";
+                  "Builds › Active build explains each pick; Gear › Infuse and Your plan › Missing gear show what to do next.";
         });
     }
 
@@ -1323,8 +1324,9 @@ public partial class MainViewModel : ViewModelBase
         foreach (var n in r.Notes) Notes.Add(n);
 
         ShowRolls();
-        PlanHeader = $"Plan ({Actions.Count})";
-        FarmHeader = $"Farm ({Farm.Count})";
+        PlanHeader = $"Steps ({Actions.Count})";
+        PlanSectionHeader = $"YOUR PLAN ({Actions.Count})";
+        FarmHeader = $"Missing gear ({Farm.Count})";
         DismantleHeader = $"Dismantle ({Dismantle.Count})";
         InfuseHeader = $"Infuse ({Infuse.Count})";
         NotesHeader = $"Notes ({Notes.Count})";

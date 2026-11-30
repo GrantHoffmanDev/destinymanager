@@ -65,11 +65,27 @@ foreach (var (width, height, label) in new[] { (1280.0, 860.0, "wide"), (1100.0,
 {
     window.Width = width;
     window.Height = height;
-    for (var i = 0; i < tabs.ItemCount; i++)
+    // Every page: sections, and each section's pages (sub-tabs).
+    var pages = new List<(int section, int sub)>();
+    for (var s = 0; s < tabs.ItemCount; s++)
     {
-        tabs.SelectedIndex = i;
+        var subTabs = (tabs.Items[s] as TabItem)?.Content as TabControl;
+        if (subTabs is null) pages.Add((s, -1));
+        else for (var p = 0; p < subTabs.ItemCount; p++) pages.Add((s, p));
+    }
+    for (var i = 0; i < pages.Count; i++)
+    {
+        var (sectionIndex, subIndex) = pages[i];
+        tabs.SelectedIndex = sectionIndex;
+        var section = (TabItem)tabs.Items[sectionIndex]!;
+        TabItem page = section;
+        if (subIndex >= 0 && section.Content is TabControl sub)
+        {
+            sub.SelectedIndex = subIndex;
+            page = (TabItem)sub.Items[subIndex]!;
+        }
         Pump(() => false, TimeSpan.FromMilliseconds(600));
-        var tag = (tabs.Items[i] as TabItem)?.Tag as string ?? i.ToString();
+        var tag = page.Tag as string ?? i.ToString();
         var frame = window.CaptureRenderedFrame();
         var file = Path.Combine(outDir, $"{label}-{i:D2}-{tag}.png");
         frame?.Save(file);
