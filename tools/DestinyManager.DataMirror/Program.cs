@@ -3,6 +3,7 @@
 //   <out>/meta-builds/popular.json this season's popular builds from builders.gg (browsers can't read that site)
 //   <out>/meta-builds/<id>.json    each popular build's DIM loadout
 //   <out>/meta-builds/pvp.json     PvP builds worked out from Bungie's match reports (PvpMetaCollector)
+//   <out>/progress.json            quests, bounties and weekly milestones for the Guide (loaded only when it opens)
 //   <out>/info.json                when this ran and which Bungie data version it used
 //
 // Usage: dotnet run --project tools/DestinyManager.DataMirror -- <out folder> [<previous data folder>]
@@ -13,6 +14,7 @@ using DestinyManager.Core.Builds;
 using DestinyManager.Core.Bungie;
 using DestinyManager.Core.Config;
 using DestinyManager.Core.Manifest;
+using DestinyManager.Core.Progress;
 
 if (args.Length < 1)
 {
@@ -34,23 +36,26 @@ if (args.Length > 1 && Directory.Exists(Path.Combine(args[1], "meta-builds")))
         File.Copy(f, Path.Combine(workBuilds, Path.GetFileName(f)), overwrite: true);
 
 // No sign-in needed: the item data and popular builds are public.
-var api = new BungieClient(AppConfig.Web("https://granthoffmandev.github.io/destinymanager/"), new TokenStore());
+var api = new BungieClient(AppConfig.Web("https://destinyoptimizermanager.pages.dev/"), new TokenStore());
 
 // Bungie's item data only changes with game updates: reuse last run's copy when the version matches.
 var live = (await api.GetAsync("/Destiny2/Manifest/", auth: false)).GetProperty("version").GetString() ?? "";
 var version = $"{ManifestService.CacheFormat}:{live}";
 var previousInfo = args.Length > 1 ? Path.Combine(args[1], "info.json") : null;
 var previousManifest = args.Length > 1 ? Path.Combine(args[1], "manifest.json") : null;
-if (previousInfo is not null && File.Exists(previousInfo) && File.Exists(previousManifest)
+if (previousInfo is not null && File.Exists(previousInfo) && File.Exists(previousManifest) && File.Exists(Path.Combine(args[1], ProgressDataService.FileName))
     && JsonDocument.Parse(File.ReadAllText(previousInfo)).RootElement.TryGetProperty("manifest", out var pv) && pv.GetString() == version)
 {
     Console.WriteLine($"Item data unchanged ({live}); reusing it.");
     File.Copy(previousManifest!, Path.Combine(outDir, "manifest.json"), overwrite: true);
+    File.Copy(Path.Combine(args[1], ProgressDataService.FileName), Path.Combine(outDir, ProgressDataService.FileName), overwrite: true);
 }
 else
 {
     var manifestFile = await new ManifestService().ExportSlimAsync(api, progress);
     File.Copy(manifestFile, Path.Combine(outDir, "manifest.json"), overwrite: true);
+    // The Guide's quest and weekly data, built in the same download.
+    File.Copy(Directory.GetFiles(ManifestService.CacheDir, "progress-*.json").Single(), Path.Combine(outDir, ProgressDataService.FileName), overwrite: true);
 }
 
 var saved = await MetaBuildSource.MirrorAllAsync(api.Http, progress);

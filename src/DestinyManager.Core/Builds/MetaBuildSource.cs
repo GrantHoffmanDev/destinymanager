@@ -45,7 +45,7 @@ public static partial class MetaBuildSource
     public const string PvpListFile = "pvp.json";
 
     /// <summary>Where the website's data lives; the desktop app reads the PvP builds from there too.</summary>
-    public const string PublicDataUrl = "https://granthoffmandev.github.io/destinymanager/data/";
+    public const string PublicDataUrl = "https://destinyoptimizermanager.pages.dev/data/";
 
     static string DataUrl => AppConfig.MirrorBaseUrl ?? PublicDataUrl;
 

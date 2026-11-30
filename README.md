@@ -18,6 +18,10 @@ No research needed. It's for people coming back after years away who don't know 
 | | |
 |---|---|
 | **Start here** | One button: picks the best build you can play right now and equips it. PvE or PvP. |
+| **Guide: Play next** | Your live quests, in the order a new or returning player should take them (Bungie's own categories: the basics, getting started, campaigns, exotic quests...), with your next step on top. |
+| **Guide: Power** | Your Power explained, and higher-Power gear you already own that would raise it. |
+| **Guide: This week** | Weekly activities and rewards, the reset countdown and quests about to expire. Raids are listed apart as "for later". |
+| **Words explained** | Destiny terms in plain English, searchable (Start here › Words explained). |
 | **Best of my gear** | Re-picks and equips the strongest loadout from everything you own, any time you click it. Low-level meta or god-roll gear is included, with infusion tips. |
 | **Recommended builds** | This season's most popular builds (from builders.gg), ranked by how much of each you already own. |
 | **Subclass setup** | Aspects and fragments chosen from what popular builds use, limited to the fragment slots your aspects give, with armor picked to make up for fragment stat penalties. |
@@ -32,7 +36,7 @@ patch. Nothing about what's "good" is hard-coded in the app.
 
 ## Use it
 
-Open **[granthoffmandev.github.io/destinymanager](https://granthoffmandev.github.io/destinymanager/)** and click **Sign in with Bungie**.
+Open **[destinyoptimizermanager.pages.dev](https://destinyoptimizermanager.pages.dev/)** and click **Sign in with Bungie**.
 Nothing to download or install, and it works on phones too. You sign in with your own Bungie account, and the site
 only sees and changes your own characters and vault. Your sign-in, settings and saved builds stay in that browser only.
 
@@ -96,6 +100,7 @@ the built-in Public registration. Never publish your own `.env`.
 | Data | Source | How often |
 |---|---|---|
 | Your characters, vault and inventory | [Bungie.net API](https://github.com/Bungie-net/api) | Live, on every refresh |
+| Your quests, bounties and weekly milestones | Bungie.net API, plus a small file of quest and milestone details from the game data | When you open Guide (and Refresh) |
 | Item, perk, mod and subclass details, plus where gear drops | Bungie's game data (manifest) | Every launch, and after each game patch |
 | God rolls (PvE and PvP) | The community **voltron** wishlist by 48klocs, [dim-wish-list-sources](https://github.com/48klocs/dim-wish-list-sources) (the same default list DIM uses) | Daily |
 | Popular builds and meta weapons | [builders.gg](https://builders.gg) popular builds for the current season | Every 12 hours |

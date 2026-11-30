@@ -1,4 +1,5 @@
-# Builds the website and publishes it to GitHub Pages (https://granthoffmandev.github.io/destinymanager/).
+# Builds the website and publishes it to Cloudflare Pages (https://destinyoptimizermanager.pages.dev/).
+# GitHub Pages (the old address, https://granthoffmandev.github.io/destinymanager/) keeps the data files and forwards visitors.
 # Also runs every 6 hours to refresh the data the website can't fetch by itself:
 # this season's popular builds (builders.gg + dim.gg) and Bungie's item data after game updates.
 name: Website
@@ -71,10 +72,6 @@ jobs:
           grep -o '?v=[0-9.]*' site/index.html site/main.js
           du -sh site site/data
 
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
       # The same site on Cloudflare Pages (https://destinyoptimizermanager.pages.dev). Cloudflare compresses
       # downloads better than GitHub Pages and has a nicer address. Two differences in its copy:
       #  - Cloudflare refuses files over 25 MB, and the app's main WebAssembly file is bigger, so it's uploaded
@@ -98,6 +95,15 @@ jobs:
         run: |
           npx --yes wrangler@4 pages project create destinyoptimizermanager --production-branch main || echo "Project already exists."
           npx --yes wrangler@4 pages deploy cf-site --project-name destinyoptimizermanager --branch main --commit-dirty=true
+
+      # The old address (GitHub Pages) keeps the data files, which older desktop copies read,
+      # but its page now forwards visitors to the new site.
+      - name: Forward the old address
+        run: cp .github/pages-forward.html site/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
 
   deploy:
     needs: build

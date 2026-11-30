@@ -12,7 +12,7 @@ internal sealed partial class Program
 {
     private static Task Main(string[] args)
     {
-        var site = BrowserInterop.SiteBase(); // e.g. https://granthoffmandev.github.io/destinymanager/
+        var site = BrowserInterop.SiteBase(); // e.g. https://destinyoptimizermanager.pages.dev/
         AppConfig.Preset = AppConfig.Web(site);
         AppConfig.MirrorBaseUrl = site + "data/";
 
