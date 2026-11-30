@@ -65,7 +65,6 @@ public sealed class InventoryBlock
 {
     public uint BucketTypeHash { get; set; }
     public int TierType { get; set; }
-    public string? TierTypeName { get; set; }
 }
 
 public sealed class EquippingBlock
@@ -138,7 +137,7 @@ public sealed class ItemDef
     public PlugBlock? Plug { get; set; }
     public SocketsBlock? Sockets { get; set; }
     public List<InvestmentStat>? InvestmentStats { get; set; }
-    public bool Redacted { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Redacted { get; set; }
 
     [JsonIgnore] public string Name => DisplayProperties.Name;
     [JsonIgnore] public string? IconUrl => string.IsNullOrEmpty(DisplayProperties.Icon) ? null : BungieClient.Root + DisplayProperties.Icon;

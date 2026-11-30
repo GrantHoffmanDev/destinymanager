@@ -109,18 +109,26 @@ public sealed class ManifestService
 {
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Writing the cache (and the website's copy): empty fields are left out, which keeps the file a lot smaller.</summary>
+    static readonly JsonSerializerOptions WriteJson = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
+    /// <summary>
+    /// Looks-only plugs (ornaments, shaders, emotes, ghost projections, ship effects, mementos): about a quarter of the item data,
+    /// and nothing in the app uses them. Leaving them out makes the website's download and start-up quicker.
+    /// Real armor carries an ornament category too (any armor piece can be worn as a look), so weapons and armor always stay.
+    /// </summary>
+    static bool IsCosmeticPlug(ItemDef i) => !i.IsWeapon && !i.IsArmor && i.Plug?.PlugCategoryIdentifier is { } c
+        && (c.Contains("skins", StringComparison.OrdinalIgnoreCase) || c.Equals("shader", StringComparison.OrdinalIgnoreCase)
+            || c.StartsWith("emote", StringComparison.OrdinalIgnoreCase) || c.StartsWith("hologram", StringComparison.OrdinalIgnoreCase)
+            || c.Equals("ship.spawnfx", StringComparison.OrdinalIgnoreCase) || c.Equals("mementos", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Bump whenever the slim filter or fields change, so old caches (and the website copy) are rebuilt.</summary>
-    public const string CacheFormat = "v5";
+    public const string CacheFormat = "v6";
 
     string Dir => Path.Combine(AppConfig.DataDir, "manifest");
 
     public async Task<Manifest> LoadAsync(BungieClient api, IProgress<string>? progress, CancellationToken ct = default)
     {
-        progress?.Report("Checking Destiny manifest version...");
-        var meta = await api.GetAsync("/Destiny2/Manifest/", auth: false, ct: ct);
-        var version = meta.GetProperty("version").GetString() ?? "unknown";
-        var slimPath = Path.Combine(Dir, $"slim-{CacheFormat}-{Sanitize(version)}.json");
-
         if (AppConfig.MirrorBaseUrl is { } mirror)
         {
             // Web version: Bungie's full item list is too big to process in a browser, so the GitHub Action
@@ -131,6 +139,11 @@ public sealed class ManifestService
                 ?? throw new InvalidOperationException("The website's copy of the Destiny item data is missing.");
             return new Manifest(mirrored);
         }
+
+        progress?.Report("Checking Destiny manifest version...");
+        var meta = await api.GetAsync("/Destiny2/Manifest/", auth: false, ct: ct);
+        var version = meta.GetProperty("version").GetString() ?? "unknown";
+        var slimPath = Path.Combine(Dir, $"slim-{CacheFormat}-{Sanitize(version)}.json");
 
         if (File.Exists(slimPath))
         {
@@ -148,7 +161,7 @@ public sealed class ManifestService
         progress?.Report("Downloading item definitions (first run only, this is large)...");
         var items = await DownloadTableAsync<ItemDef>(api, PathFor("DestinyInventoryItemDefinition"), ct);
         data.Items = items.Values
-            .Where(i => !i.Redacted && (i.IsWeapon || i.IsArmor || i.IsSubclass || i.ItemType == ItemTypes.Mod || i.Plug is not null
+            .Where(i => !i.Redacted && !IsCosmeticPlug(i) && (i.IsWeapon || i.IsArmor || i.IsSubclass || i.ItemType == ItemTypes.Mod || i.Plug is not null
                 || ItemTypes.IsCosmetic(i.ItemType)))
             .Select(Trim)
             .ToList();
@@ -191,7 +204,7 @@ public sealed class ManifestService
         Directory.CreateDirectory(Dir);
         foreach (var old in Directory.GetFiles(Dir, "slim-*.json")) File.Delete(old);
         await using (var outFs = File.Create(slimPath))
-            await JsonSerializer.SerializeAsync(outFs, data, Json, ct);
+            await JsonSerializer.SerializeAsync(outFs, data, WriteJson, ct);
 
         return new Manifest(data);
     }
@@ -213,6 +226,7 @@ public sealed class ManifestService
     static ItemDef Trim(ItemDef def)
     {
         if (!def.IsWeapon && !def.IsArmor && !def.IsSubclass) def.Sockets = null;
+        if (def.IsWeapon || def.IsArmor) def.Plug = null; // their ornament category; never used
         if (!def.IsArmor && def.Plug is null) def.InvestmentStats = null;
         def.DisplayProperties.Description = def.IsSubclass || def.Plug is not null ? def.DisplayProperties.Description : "";
         return def;

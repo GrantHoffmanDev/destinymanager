@@ -558,11 +558,14 @@ public partial class MainViewModel : ViewModelBase
     async Task LoadEverythingAsync()
     {
         var progress = new Progress<string>(s => Status = s);
+        // The item data, the god-roll list and your account don't depend on each other: fetch them at the same time.
+        var membership = _membership is null ? ProfileService.GetMembershipAsync(_api!) : Task.FromResult(_membership);
+        var wishlist = _wishlist.RollCount == 0 ? _wishlist.LoadAsync(_api!.Http, progress) : Task.CompletedTask;
         _manifest ??= await new ManifestService().LoadAsync(_api!, progress);
-        if (_wishlist.RollCount == 0) await _wishlist.LoadAsync(_api!.Http, progress);
+        await wishlist;
 
         Status = "Finding your Destiny account...";
-        _membership ??= await ProfileService.GetMembershipAsync(_api!);
+        _membership = await membership;
         AccountName = _membership.DisplayName;
 
         // A live "Best of my gear" is re-picked once the inventory has loaded (see SwitchBuildForCharacter).
