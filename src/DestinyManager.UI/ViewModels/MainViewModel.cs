@@ -370,7 +370,7 @@ public partial class MainViewModel : ViewModelBase
     public ObservableCollection<SlotRow> Slots { get; } = [];
     public ObservableCollection<SubclassRow> SubclassChoices { get; } = [];
     public ObservableCollection<string> Mods { get; } = [];
-    public ObservableCollection<SubclassRow> ArtifactPerks { get; } = [];
+    public ObservableCollection<ArtifactRow> ArtifactPerks { get; } = [];
     public ObservableCollection<ActionRow> Actions { get; } = [];
     public ObservableCollection<FarmEntry> Farm { get; } = [];
     public ObservableCollection<DismantleRow> Dismantle { get; } = [];
@@ -387,6 +387,7 @@ public partial class MainViewModel : ViewModelBase
         RefreshVisibleBuilds();
         if (!_keepBuildOnSwitch) SwitchBuildForCharacter(value);
         Recalculate();
+        ShowArtifactPerks();
         if (_manifest is not null && _profile is not null) Editor.SetContext(_manifest, _profile, _wishlist, value);
         if (_manifest is not null && _profile is not null && _api is not null && _membership is not null)
             Guide.SetContext(_api, _membership, _manifest, _profile, value);
@@ -452,7 +453,7 @@ public partial class MainViewModel : ViewModelBase
             BuildName = $"No build chosen for your {ch.ClassName} yet";
             BuildDetail = "Use Start here or Builds › Recommended, make one in the Loadout editor, or use Import build at the top.";
             BuildUrl = "";
-            ArtifactPerks.Clear();
+            ShowArtifactPerks();
             SelectSavedQuietly(null);
             return;
         }
@@ -618,6 +619,7 @@ public partial class MainViewModel : ViewModelBase
     {
         Status = "Loading your inventory...";
         _profile = await ProfileService.LoadAsync(_api!, _membership!, _manifest!);
+        _artifacts = null; // re-read (only if the build uses artifact perks)
 
         _loadingCharacters = true;
         Characters.Clear();
@@ -633,6 +635,7 @@ public partial class MainViewModel : ViewModelBase
 
         BuildInventory();
         RefreshDerived();
+        ShowArtifactPerks();
         Status = _profile.InventoryShared
             ? $"Loaded {_profile.Items.Count} items at {_profile.LoadedAt:t}. " + Summary()
             : "Bungie only shared your equipped gear, not your vault or inventory. The app's Bungie permissions need updating (see Notes).";
@@ -716,6 +719,7 @@ public partial class MainViewModel : ViewModelBase
         _api?.SignOut();
         IsSignedIn = false;
         _membership = null;
+        _artifacts = null;
         _profile = null;
         AccountName = "";
         Characters.Clear();
@@ -1213,7 +1217,7 @@ public partial class MainViewModel : ViewModelBase
             SettingsStore.Save(_settings);
             BuildName = "No build loaded";
             BuildDetail = "Paste a dim.gg share link (or a builders.gg page) above and press Import.";
-            ArtifactPerks.Clear();
+            ShowArtifactPerks();
             Recalculate();
         }
         Status = $"Removed \"{saved.Name}\" from saved builds.";
@@ -1285,12 +1289,7 @@ public partial class MainViewModel : ViewModelBase
         };
         BuildDetail = string.Join("  ·  ", parts.Where(p => !string.IsNullOrEmpty(p)));
 
-        ArtifactPerks.Clear();
-        foreach (var hash in build.ArtifactPerks)
-        {
-            var def = _manifest?.Item(hash);
-            ArtifactPerks.Add(new SubclassRow("Artifact perk", def?.Name ?? hash.ToString(), def?.IconUrl, true));
-        }
+        ShowArtifactPerks();
     }
 
     void ShowResult(OptimizationResult r)

@@ -61,6 +61,10 @@ public sealed class Manifest
 
     public ItemDef? Item(uint hash) => _items.GetValueOrDefault(hash);
 
+    /// <summary>Every seasonal artifact perk, from every season (names repeat across seasons).</summary>
+    public IEnumerable<ItemDef> ArtifactPerkDefs() =>
+        _items.Values.Where(i => i.Plug?.PlugCategoryIdentifier == "artifact_perks" && !string.IsNullOrWhiteSpace(i.Name));
+
     public string ItemName(uint hash) => Item(hash)?.Name is { Length: > 0 } n ? n : $"Unknown item {hash}";
 
     public IReadOnlyList<ItemDef> ItemsNamed(string name) =>

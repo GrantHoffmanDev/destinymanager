@@ -37,6 +37,12 @@ public sealed class BuildPlan
     /// <summary>Seasonal artifact perks the build uses (these have to be picked in game).</summary>
     public List<uint> ArtifactPerks { get; init; } = [];
 
+    /// <summary>Artifact perks the build only names in its notes ("Artifact: Dielectric, Flashover ..."), as written.</summary>
+    public List<string> ArtifactPerkNames { get; init; } = [];
+
+    /// <summary>The build author's notes (stat advice, artifact picks and so on), if any.</summary>
+    public string Notes { get; init; } = "";
+
     public BuildItem? Subclass => Items.FirstOrDefault(i => i.Def?.IsSubclass == true);
     public IEnumerable<BuildItem> Weapons => Items.Where(i => i.Def?.IsWeapon == true);
     public IEnumerable<BuildItem> Armor => Items.Where(i => i.Def?.IsArmor == true);
@@ -177,6 +183,9 @@ public static partial class BuildImporter
 
         var classType = root.TryGetProperty("classType", out var ct) && ct.ValueKind == JsonValueKind.Number ? ct.GetInt32() : 3;
         var name = root.TryGetProperty("name", out var n) ? n.GetString() ?? "Imported build" : "Imported build";
+        var notes = root.TryGetProperty("notes", out var nt) && nt.ValueKind == JsonValueKind.String ? (nt.GetString() ?? "").Trim() : "";
+        var noteNames = ArtifactNamesInNotes(notes)
+            .Where(name => !artifactPerks.Any(h => manifest.Item(h)?.Name.Equals(name, StringComparison.OrdinalIgnoreCase) == true)).ToList();
 
         return new BuildPlan
         {
@@ -187,6 +196,8 @@ public static partial class BuildImporter
             ArmorMods = mods,
             StatPriority = priority,
             ArtifactPerks = artifactPerks,
+            ArtifactPerkNames = noteNames,
+            Notes = notes,
             RawJson = json,
         };
     }
