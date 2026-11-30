@@ -75,6 +75,30 @@ jobs:
         with:
           path: site
 
+      # The same site on Cloudflare Pages (https://destinyoptimizermanager.pages.dev). Cloudflare compresses
+      # downloads better than GitHub Pages and has a nicer address. Two differences in its copy:
+      #  - Cloudflare refuses files over 25 MB, and the app's main WebAssembly file is bigger, so it's uploaded
+      #    gzipped (name.gz) and main.js unpacks it in the browser (PACKED_WASM).
+      #  - _headers lets browsers keep the app's files (their names change with every build) instead of re-checking them.
+      - name: Prepare the Cloudflare copy
+        run: |
+          cp -r site cf-site
+          find cf-site -name '*.br' -delete
+          find cf-site -name '*.gz' -delete
+          find cf-site -type f -size +24M -print -exec gzip -9 {} \;
+          sed -i 's/const PACKED_WASM = false;/const PACKED_WASM = true;/' cf-site/main.js
+          grep -c 'const PACKED_WASM = true;' cf-site/main.js
+          printf '/_framework/*\n  Cache-Control: public, max-age=31536000, immutable\n' > cf-site/_headers
+          du -sh cf-site; find cf-site -type f | wc -l
+
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 80d6efd6f2c5733cca80416691c3cee3
+        run: |
+          npx --yes wrangler@4 pages project create destinyoptimizermanager --production-branch main || echo "Project already exists."
+          npx --yes wrangler@4 pages deploy cf-site --project-name destinyoptimizermanager --branch main --commit-dirty=true
+
   deploy:
     needs: build
     runs-on: ubuntu-latest

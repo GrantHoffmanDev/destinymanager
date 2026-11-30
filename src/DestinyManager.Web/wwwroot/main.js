@@ -107,6 +107,27 @@ globalThis.dmInterop = {
 // previous version's startup file can't mix it with the new version's files.
 import { dotnet } from "./_framework/dotnet.js?v=dev";
 
-const runtime = await dotnet.withDiagnosticTracing(false).create();
+// Cloudflare Pages refuses files over 25 MB and the app's main WebAssembly file is bigger, so the Cloudflare copy
+// of the site has it gzipped (name + ".gz") and the browser unpacks it here. The deploy step switches this on.
+const PACKED_WASM = false;
+
+function loadResource(type, name, defaultUri) {
+  if (!PACKED_WASM || type !== "dotnetwasm") return null; // everything else loads normally
+  return (async () => {
+    const res = await fetch(defaultUri + ".gz");
+    if (!res.ok) throw new Error(`Couldn't download the app (${res.status}). Please reload the page.`);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    const gzipped = bytes[0] === 0x1f && bytes[1] === 0x8b; // unless the server already unpacked it
+    const body = gzipped ? new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")) : bytes;
+    return new Response(body, { headers: { "content-type": "application/wasm" } });
+  })();
+}
+
+// The app's files get new names with every build, so the browser can keep them without asking the server
+// each visit (.NET re-checks every file by default).
+const runtime = await dotnet.withDiagnosticTracing(false)
+  .withConfig({ disableNoCacheFetch: true })
+  .withResourceLoader(loadResource)
+  .create();
 const config = runtime.getConfig();
 await runtime.runMain(config.mainAssemblyName, []);
