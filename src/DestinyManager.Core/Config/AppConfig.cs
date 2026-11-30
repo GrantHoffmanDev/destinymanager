@@ -77,11 +77,14 @@ public sealed record AppConfig(
         new(BuiltInApiKey, BuiltInClientId, "", DefaultAuthUrl, DefaultTokenUrl, DefaultRedirectUri);
 
     /// <summary>
-    /// The website's Bungie registration (Public, redirect = the GitHub Pages address). Bungie allows
-    /// one redirect address per registration, so the website and the desktop app each have their own.
+    /// The website's Bungie registration (redirect = the website's address). Bungie allows one redirect
+    /// address per registration, so the website and the desktop app each have their own.
+    /// On Cloudflare Pages, sign-in tokens come through the site's own /api/token function, which holds the
+    /// registration's client secret (when it's set): that makes Bungie hand out 90-day refresh tokens instead
+    /// of hour-long sign-ins, without the secret ever reaching the browser.
     /// </summary>
-    public static AppConfig Web(string siteUrl) =>
-        new("ea7bdbc513c64d8dbbd178e5910c246c", "57186", "", DefaultAuthUrl, DefaultTokenUrl, siteUrl);
+    public static AppConfig Web(string siteUrl, bool tokenFunction = false) =>
+        new("ea7bdbc513c64d8dbbd178e5910c246c", "57186", "", DefaultAuthUrl, tokenFunction ? siteUrl + "api/token" : DefaultTokenUrl, siteUrl);
 
     /// <summary>Set by the web version before the app starts, so Load() doesn't look for a .env file.</summary>
     public static AppConfig? Preset { get; set; }

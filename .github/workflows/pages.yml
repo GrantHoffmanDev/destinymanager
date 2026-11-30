@@ -88,13 +88,15 @@ jobs:
           printf '/_framework/*\n  Cache-Control: public, max-age=31536000, immutable\n' > cf-site/_headers
           du -sh cf-site; find cf-site -type f | wc -l
 
+      # Run from cloudflare/ so its functions/ folder (the sign-in function, /api/token) is deployed with the site.
       - name: Deploy to Cloudflare Pages
+        working-directory: cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 80d6efd6f2c5733cca80416691c3cee3
         run: |
           npx --yes wrangler@4 pages project create destinyoptimizermanager --production-branch main || echo "Project already exists."
-          npx --yes wrangler@4 pages deploy cf-site --project-name destinyoptimizermanager --branch main --commit-dirty=true
+          npx --yes wrangler@4 pages deploy ../cf-site --project-name destinyoptimizermanager --branch main --commit-dirty=true
 
       # The old address (GitHub Pages) keeps the data files, which older desktop copies read,
       # but its page now forwards visitors to the new site.
