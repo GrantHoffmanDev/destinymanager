@@ -74,8 +74,15 @@ public partial class MainView : UserControl
     /// <summary>Every page the phone dropdown lists: its section, the section's page tabs (if any) and the page.</summary>
     System.Collections.Generic.List<(TabItem section, TabControl? sub, TabItem page)> _pages = [];
 
-    /// <summary>Import build ▾ → Import: close the link box (the command does the import).</summary>
-    void OnImportClicked(object? sender, RoutedEventArgs e) => ImportMenuButton.Flyout?.Hide();
+    /// <summary>
+    /// Import build ▼ → Import: start the import, then close the link box. (Done here rather than with a
+    /// Command binding: closing the box detaches the button from the page, which dropped the command before it ran.)
+    /// </summary>
+    void OnImportClicked(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && vm.ImportBuildCommand.CanExecute(null)) vm.ImportBuildCommand.Execute(null);
+        ImportMenuButton.Flyout?.Hide();
+    }
 
     public const double NarrowWidth = 760;
     bool _syncingSections;

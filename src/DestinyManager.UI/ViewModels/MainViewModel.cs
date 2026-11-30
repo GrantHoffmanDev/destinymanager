@@ -110,7 +110,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial string RollsFilter { get; set; } = "Needs action";
     [ObservableProperty] public partial string RollsHeader { get; set; } = "Weapon rolls";
 
-    public string[] RollsFilters { get; } = ["Needs action", "All", "✕ Dismantle", "↑ Infusion fuel", "Review", "★ God roll", "Keep"];
+    public string[] RollsFilters { get; } = ["Needs action", "All", "× Dismantle", "↑ Infusion fuel", "Review", "★ God roll", "Keep"];
     public ObservableCollection<RollRow> Rolls { get; } = [];
 
     partial void OnRollsFilterChanged(string value) => ShowRolls();
@@ -360,7 +360,7 @@ public partial class MainViewModel : ViewModelBase
         var dismantle = _result.Rolls.Count(r => r.Verdict == RollVerdict.Dismantle);
         var fuel = _result.Rolls.Count(r => r.Verdict == RollVerdict.InfusionFuel);
         var god = _result.Rolls.Count(r => r.Verdict == RollVerdict.GodRoll);
-        RollsHeader = $"Weapon rolls (★{god} ↑{fuel} ✕{dismantle})";
+        RollsHeader = $"Weapon rolls (★{god} ↑{fuel} ×{dismantle})";
     }
 
     public ObservableCollection<InventoryColumn> InventoryColumns { get; } = [];
@@ -923,18 +923,18 @@ public partial class MainViewModel : ViewModelBase
             var done = ran.Count(a => a.Status == ActionStatus.Done);
             var failed = ran.Where(a => a.Status == ActionStatus.Failed).ToList();
             QuickResults.Add(ran.Count == 0
-                ? "✔ Your character already had this loadout equipped."
+                ? "✓ Your character already had this loadout equipped."
                 : failed.Count == 0
-                    ? $"✔ Done! {done} steps: gear moved from your vault, equipped, subclass and mods set" + (AutoLock ? ", and your new gear locked so you can't delete it by accident." : ".")
+                    ? $"✓ Done! {done} steps: gear moved from your vault, equipped, subclass and mods set" + (AutoLock ? ", and your new gear locked so you can't delete it by accident." : ".")
                     : $"Finished {done} of {ran.Count} steps. {failed.Count} didn't work; the most common reason is being in an activity. Go to orbit or the Tower and press the button again.");
-            foreach (var f in failed.Take(3)) QuickResults.Add($"✘ {f.Description}: {f.Result}");
+            foreach (var f in failed.Take(3)) QuickResults.Add($"× {f.Description}: {f.Result}");
 
             if (_result is not null)
             {
                 foreach (var inf in _result.Infuse.Take(5))
                     QuickResults.Add($"⬆ Level up: {inf.Note}. (In game: open the item, choose Infuse, pick {inf.Fuel.Name}.)");
                 foreach (var farm in _result.Farm.Take(4))
-                    QuickResults.Add($"➜ Worth getting: {farm.Item}. {farm.Where.Split('\n')[0]}");
+                    QuickResults.Add($"→ Worth getting: {farm.Item}. {farm.Where.Split('\n')[0]}");
             }
             QuickResults.Add("Want something different? Try Builds › Recommended, or change anything in the Loadout editor.");
         });

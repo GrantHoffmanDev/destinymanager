@@ -22,7 +22,7 @@ public sealed record WeaponReview(OwnedItem Item, RollRating Rating, RollVerdict
         RollVerdict.GodRoll => "★ God roll",
         RollVerdict.Keep => "Keep",
         RollVerdict.InfusionFuel => "↑ Infusion fuel",
-        RollVerdict.Dismantle => "✕ Dismantle",
+        RollVerdict.Dismantle => "× Dismantle",
         _ => "Review",
     };
 
@@ -30,7 +30,7 @@ public sealed record WeaponReview(OwnedItem Item, RollRating Rating, RollVerdict
     {
         RollVerdict.GodRoll => "★",
         RollVerdict.InfusionFuel => "↑",
-        RollVerdict.Dismantle => "✕",
+        RollVerdict.Dismantle => "×",
         _ => "",
     };
 }

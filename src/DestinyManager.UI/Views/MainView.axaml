@@ -517,7 +517,7 @@
             </WrapPanel>
             <WrapPanel Classes="buildButtons" Orientation="Horizontal">
                 <!-- Bring in a build from a link: the link box opens under the button -->
-                <Button x:Name="ImportMenuButton" Content="Import build ▾"
+                <Button x:Name="ImportMenuButton" Content="Import build ▼"
                         ToolTip.Tip="Add a build from a link (DIM, dim.gg or builders.gg)">
                     <Button.Flyout>
                         <Flyout Placement="BottomEdgeAlignedLeft">
@@ -526,7 +526,7 @@
                                 <TextBlock Classes="dim" TextWrapping="Wrap"
                                            Text="Paste a build link from DIM, dim.gg or builders.gg. It's saved to your builds and becomes the active build." />
                                 <TextBox PlaceholderText="e.g. https://dim.gg/fu2wzta/ILLEGAL-WARLOCK-BUILD" Text="{Binding BuildUrl}" />
-                                <Button Classes="accent" HorizontalAlignment="Right" Content="Import" Command="{Binding ImportBuildCommand}"
+                                <Button Classes="accent" HorizontalAlignment="Right" Content="Import"
                                         Click="OnImportClicked" />
                             </StackPanel>
                         </Flyout>
@@ -535,7 +535,7 @@
                 <Button Classes="accent" Content="Optimize now" Command="{Binding OptimizeNowCommand}"
                         ToolTip.Tip="Applies the current build: reloads your inventory (so new gear and unlocks count), then moves, equips, sets subclass and mods, and locks everything in Your plan" />
                 <!-- Less-used build options -->
-                <Button Content="⋯" MinWidth="40" ToolTip.Tip="More build options">
+                <Button Content="•••" MinWidth="40" ToolTip.Tip="More build options">
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
                             <MenuItem Header="Apply automatically" ToggleType="CheckBox" IsChecked="{Binding AutoApply}"
@@ -837,7 +837,7 @@
                         </Grid>
                     </TabItem>
                     <TabItem Tag="rolls" Header="{Binding RollsHeader}"
-                             ToolTip.Tip="Every weapon graded against the community god-roll list. ★ god roll (keep), ↑ infusion fuel, ✕ safe to dismantle">
+                             ToolTip.Tip="Every weapon graded against the community god-roll list. ★ god roll (keep), ↑ infusion fuel, × safe to dismantle">
                         <Grid RowDefinitions="Auto,*">
                             <StackPanel Grid.Row="0" Spacing="6" Margin="0,8,0,8">
                                 <StackPanel Orientation="Horizontal" Spacing="12">
@@ -848,7 +848,7 @@
                                             ToolTip.Tip="Weapons named in this file are always kept. Weapons in this season's popular builds and your saved builds count automatically. Press Re-check after editing." />
                                 </StackPanel>
                                 <TextBlock Classes="dim" TextWrapping="Wrap"
-                                           Text="Every weapon you own, graded against the community god-roll list for your mode (PvE or PvP). ★ God roll: keep it.  ↑ Infusion fuel: use it to level up a weapon you're keeping.  ✕ Dismantle: safe to break down in game." />
+                                           Text="Every weapon you own, graded against the community god-roll list for your mode (PvE or PvP). ★ God roll: keep it.  ↑ Infusion fuel: use it to level up a weapon you're keeping.  × Dismantle: safe to break down in game." />
                             </StackPanel>
                             <ScrollViewer Grid.Row="1">
                                 <ItemsControl Margin="0,0,8,8" ItemsSource="{Binding Rolls}">

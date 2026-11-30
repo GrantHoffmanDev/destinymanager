@@ -5,7 +5,7 @@ namespace DestinyManager.App.ViewModels;
 
 public sealed record SlotRow(string Slot, string Wanted, string Have, string Status, string? IconUrl, bool Ok)
 {
-    public string Marker => Ok ? "✔" : "✘";
+    public string Marker => Ok ? "✓" : "×";
 }
 
 public sealed record SubclassRow(string Group, string Name, string? IconUrl, bool Unlocked)
