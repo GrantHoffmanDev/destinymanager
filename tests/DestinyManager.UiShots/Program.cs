@@ -58,6 +58,9 @@ var init = vm.InitializeAsync();
 Pump(() => init.IsCompleted, TimeSpan.FromMinutes(3));
 Pump(() => !vm.IsLoadingRecs && vm.Recommendations.Count > 0, TimeSpan.FromMinutes(2));
 Pump(() => false, TimeSpan.FromSeconds(4)); // let icons load
+var guide = vm.Guide.EnsureLoadedAsync(); // the Guide's quests and weeklies (normally loaded when the section opens)
+Pump(() => guide.IsCompleted, TimeSpan.FromMinutes(1));
+Console.WriteLine("Guide: " + vm.Guide.Status);
 Console.WriteLine("Status: " + vm.Status);
 
 var tabs = view.FindControl<TabControl>("MainTabs")!;

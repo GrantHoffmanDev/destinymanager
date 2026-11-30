@@ -37,6 +37,9 @@ public partial class MainViewModel : ViewModelBase
 
     public LoadoutEditorViewModel Editor { get; }
 
+    /// <summary>GUIDE section: what to play next, Power, this week (and Start here › Words explained).</summary>
+    public GuideViewModel Guide { get; } = new();
+
     public MainViewModel()
     {
         Editor = new LoadoutEditorViewModel(SaveCustomBuildAsync);
@@ -385,6 +388,8 @@ public partial class MainViewModel : ViewModelBase
         if (!_keepBuildOnSwitch) SwitchBuildForCharacter(value);
         Recalculate();
         if (_manifest is not null && _profile is not null) Editor.SetContext(_manifest, _profile, _wishlist, value);
+        if (_manifest is not null && _profile is not null && _api is not null && _membership is not null)
+            Guide.SetContext(_api, _membership, _manifest, _profile, value);
         ComputeQuickStart();
         if (IsNarrow) BuildInventory(); // phones show only the selected character
     }
@@ -603,6 +608,7 @@ public partial class MainViewModel : ViewModelBase
         if (_profile is null) return;
         Recalculate();
         Editor.SetContext(_manifest!, _profile, _wishlist, SelectedCharacter);
+        Guide.SetContext(_api!, _membership!, _manifest!, _profile, SelectedCharacter);
         if (_metaBuilds.Count == 0) _ = LoadRecommendationsAsync(force: false); // background: don't hold up the inventory
         else ScoreRecommendations();
         ComputeQuickStart();

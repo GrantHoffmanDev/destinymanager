@@ -123,9 +123,12 @@ public sealed class ManifestService
             || c.Equals("ship.spawnfx", StringComparison.OrdinalIgnoreCase) || c.Equals("mementos", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Bump whenever the slim filter or fields change, so old caches (and the website copy) are rebuilt.</summary>
-    public const string CacheFormat = "v6";
+    public const string CacheFormat = "v7";
 
-    string Dir => Path.Combine(AppConfig.DataDir, "manifest");
+    /// <summary>Where the desktop app keeps the item data (and the Guide's quest data).</summary>
+    public static string CacheDir => Path.Combine(AppConfig.DataDir, "manifest");
+
+    string Dir => CacheDir;
 
     public async Task<Manifest> LoadAsync(BungieClient api, IProgress<string>? progress, CancellationToken ct = default)
     {
@@ -160,6 +163,12 @@ public sealed class ManifestService
 
         progress?.Report("Downloading item definitions (first run only, this is large)...");
         var items = await DownloadTableAsync<ItemDef>(api, PathFor("DestinyInventoryItemDefinition"), ct);
+
+        // The Guide's quests, bounties and weekly milestones go in their own small file (loaded only when the Guide opens).
+        progress?.Report("Collecting quest data...");
+        var guideData = await Progress.ProgressDataService.BuildAsync(version, items.Values,
+            table => DownloadTableAsync<JsonElement>(api, PathFor(table), ct));
+
         data.Items = items.Values
             .Where(i => !i.Redacted && !IsCosmeticPlug(i) && (i.IsWeapon || i.IsArmor || i.IsSubclass || i.ItemType == ItemTypes.Mod || i.Plug is not null
                 || ItemTypes.IsCosmetic(i.ItemType)))
@@ -203,6 +212,8 @@ public sealed class ManifestService
         progress?.Report("Saving manifest cache...");
         Directory.CreateDirectory(Dir);
         foreach (var old in Directory.GetFiles(Dir, "slim-*.json")) File.Delete(old);
+        foreach (var old in Directory.GetFiles(Dir, "progress-*.json")) File.Delete(old);
+        Progress.ProgressDataService.Save(guideData, Path.Combine(Dir, $"progress-{CacheFormat}-{Sanitize(version)}.json"));
         await using (var outFs = File.Create(slimPath))
             await JsonSerializer.SerializeAsync(outFs, data, WriteJson, ct);
 
@@ -227,6 +238,9 @@ public sealed class ManifestService
     {
         if (!def.IsWeapon && !def.IsArmor && !def.IsSubclass) def.Sockets = null;
         if (def.IsWeapon || def.IsArmor) def.Plug = null; // their ornament category; never used
+        def.TraitIds = null; // only the Guide's quest data uses these
+        def.SetData = null;
+        def.Objectives = null;
         if (!def.IsArmor && def.Plug is null) def.InvestmentStats = null;
         def.DisplayProperties.Description = def.IsSubclass || def.Plug is not null ? def.DisplayProperties.Description : "";
         return def;

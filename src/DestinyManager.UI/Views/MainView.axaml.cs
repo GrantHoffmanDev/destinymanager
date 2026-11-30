@@ -48,6 +48,8 @@ public partial class MainView : UserControl
         {
             // A section or one of its pages changed (not a dropdown inside a page).
             if (e.Source is TabControl tc && (ReferenceEquals(tc, MainTabs) || tc.Classes.Contains("subTabs"))) RefreshSections();
+            // The Guide downloads its quest data the first time it's opened.
+            if (MainTabs.SelectedItem is TabItem { Tag: "guide" } && Vm is { } vm) _ = vm.Guide.EnsureLoadedAsync();
         };
         SectionPicker.SelectionChanged += (_, e) =>
         {
@@ -63,6 +65,7 @@ public partial class MainView : UserControl
     static readonly System.Collections.Generic.Dictionary<string, string> SectionNames = new()
     {
         ["start"] = "Start here",
+        ["guide"] = "Guide",
         ["gear"] = "Gear",
         ["builds"] = "Builds",
         ["yourplan"] = "Your plan",

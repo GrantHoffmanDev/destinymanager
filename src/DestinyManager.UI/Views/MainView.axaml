@@ -73,6 +73,25 @@
             <Setter Property="Padding" Value="10" />
             <Setter Property="Margin" Value="0,0,0,6" />
         </Style>
+        <Style Selector="Border.nextStep">
+            <Setter Property="BorderBrush" Value="#B3E2B85A" />
+            <Setter Property="Background" Value="#26E2B85A" />
+        </Style>
+        <Style Selector="Border.card.done">
+            <Setter Property="Opacity" Value="0.6" />
+        </Style>
+        <Style Selector="Border.badge">
+            <Setter Property="Background" Value="#40E2B85A" />
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="ProgressBar.quest">
+            <Setter Property="Height" Value="4" />
+            <Setter Property="MinHeight" Value="4" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="Foreground" Value="#E2B85A" />
+        </Style>
         <Style Selector="Border.card:pointerover">
             <Setter Property="BorderBrush" Value="#59FFFFFF" />
         </Style>
@@ -340,6 +359,50 @@
                 </Grid>
             </Border>
         </DataTemplate>
+        <!-- Guide: a quest step or bounty -->
+        <DataTemplate DataType="vm:QuestRow" x:DataType="vm:QuestRow">
+            <Grid ColumnDefinitions="Auto,*">
+                <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
+                <StackPanel Grid.Column="1" Spacing="3">
+                    <WrapPanel>
+                        <TextBlock FontWeight="SemiBold" Margin="0,0,10,0" VerticalAlignment="Center" Text="{Binding Name}" TextWrapping="Wrap" />
+                        <Border Classes="badge" IsVisible="{Binding HasBadge}">
+                            <TextBlock FontSize="11" Text="{Binding Badge}" />
+                        </Border>
+                    </WrapPanel>
+                    <TextBlock Classes="dim" FontSize="12" Text="{Binding Context}" IsVisible="{Binding HasContext}" TextWrapping="Wrap" />
+                    <TextBlock TextWrapping="Wrap" Text="{Binding Description}" />
+                    <ItemsControl ItemsSource="{Binding Objectives}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Foreground="#E2B85A" TextWrapping="Wrap" Text="{Binding}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ProgressBar Classes="quest" Value="{Binding Percent}" Maximum="100" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+        <!-- Guide: a weekly milestone or expiring pursuit -->
+        <DataTemplate DataType="vm:WeeklyRow" x:DataType="vm:WeeklyRow">
+            <Border Classes="card" Classes.done="{Binding Done}">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextWrapping="Wrap" />
+                        <TextBlock Classes="dim" TextWrapping="Wrap" Text="{Binding Description}" IsVisible="{Binding HasDescription}" />
+                        <ItemsControl ItemsSource="{Binding Details}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock FontSize="12" TextWrapping="Wrap" Text="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Top" FontWeight="SemiBold" Text="{Binding State}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
         <DataTemplate DataType="vm:PickOption" x:DataType="vm:PickOption">
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <Image Width="24" Height="24" local:RemoteImage.Url="{Binding IconUrl}" />
@@ -493,6 +556,8 @@
         <TabControl x:Name="MainTabs">
 
             <TabItem Tag="start" Header="START HERE">
+              <TabControl Classes="subTabs">
+                <TabItem Tag="quickstart" Header="Quick start">
                 <ScrollViewer>
                     <StackPanel Margin="0,8,8,8" Spacing="10" MaxWidth="900" HorizontalAlignment="Left">
                         <TextBlock Classes="h1" Text="Get a strong loadout in one click" />
@@ -538,11 +603,154 @@
                             </StackPanel>
                         </Border>
 
-                        <TextBlock Classes="h2" Text="WORDS YOU'LL SEE IN THIS APP" />
-                        <TextBlock TextWrapping="Wrap" LineHeight="22"
-                                   Text="God roll: a weapon whose random perks are the ones players agree are best.&#10;Meta: gear lots of players are using right now because it's strong this season.&#10;Infuse: feed a higher-level item into a lower-level one so the one you like becomes stronger. You do this in game.&#10;Dismantle: break down an item you don't need for materials. You do this in game.&#10;Exotic: a rare item with a unique ability (gold border). You can wear one exotic weapon and one exotic armor piece at a time.&#10;Mods: small upgrades you slot into armor. Each piece has limited energy for them.&#10;Aspects and fragments: the parts of your subclass you choose to change how your abilities work." />
+                        <Border Classes="card" Padding="14">
+                            <StackPanel Spacing="4">
+                                <TextBlock FontWeight="SemiBold" Text="Not sure what to do next in game?" />
+                                <TextBlock Classes="dim" TextWrapping="Wrap"
+                                           Text="Open GUIDE (next to START HERE): Play next shows the quest to do now, Power shows how to get stronger, and This week lists the weekly activities. New to the words? See Words explained, next to Quick start." />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
+                </TabItem>
+
+                <!-- Destiny words in plain English, searchable -->
+                <TabItem Tag="words" Header="Words explained">
+                    <DockPanel Margin="0,8,0,0">
+                        <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,10">
+                            <TextBlock TextWrapping="Wrap" Classes="dim"
+                                       Text="Destiny has a lot of its own words. Here they are in plain English. Type to search." />
+                            <TextBox Classes="vaultSearch" HorizontalAlignment="Left" PlaceholderText="Search, e.g. aspect or infuse"
+                                     Text="{Binding Guide.WordsFilter}" />
+                        </StackPanel>
+                        <ScrollViewer>
+                            <ItemsControl Margin="0,0,8,8" ItemsSource="{Binding Guide.Words}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:GlossaryTerm">
+                                        <Border Classes="card">
+                                            <StackPanel Spacing="2">
+                                                <WrapPanel>
+                                                    <TextBlock FontWeight="SemiBold" Margin="0,0,10,0" Text="{Binding Term}" />
+                                                    <TextBlock Classes="dim" FontSize="11" VerticalAlignment="Center" Text="{Binding Group}" />
+                                                </WrapPanel>
+                                                <TextBlock TextWrapping="Wrap" Text="{Binding Meaning}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </TabItem>
+              </TabControl>
+            </TabItem>
+
+            <!-- GUIDE: quests, Power and weekly activities. Quests and weeklies download the first time this is opened. -->
+            <TabItem Tag="guide" Header="GUIDE">
+                <TabControl Classes="subTabs">
+
+                    <TabItem Tag="playnext" Header="Play next"
+                             ToolTip.Tip="Your quests, in the order a new or returning player should take them">
+                        <DockPanel Margin="0,8,0,0">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Content="Refresh" Command="{Binding Guide.RefreshCommand}" />
+                                <TextBlock Classes="dim" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Guide.Status}" />
+                            </DockPanel>
+                            <ScrollViewer>
+                                <StackPanel Margin="0,0,18,8" Spacing="6">
+                                    <!-- The one thing to do now -->
+                                    <Border Classes="card nextStep" IsVisible="{Binding Guide.HasNextStep}">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="h2" Margin="0" Text="YOUR NEXT STEP" />
+                                            <ContentControl Content="{Binding Guide.NextStep}" />
+                                            <TextBlock Classes="dim" TextWrapping="Wrap" Text="{Binding Guide.NextStepWhy}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock TextWrapping="Wrap" Text="{Binding Guide.NextStepWhy}" IsVisible="{Binding !Guide.HasNextStep}" />
+
+                                    <ItemsControl ItemsSource="{Binding Guide.QuestGroups}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:QuestGroup">
+                                                <StackPanel>
+                                                    <TextBlock Classes="h2" Text="{Binding Title}" />
+                                                    <TextBlock Classes="dim" Margin="0,0,0,6" TextWrapping="Wrap" Text="{Binding Intro}" />
+                                                    <ItemsControl ItemsSource="{Binding Quests}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:QuestRow">
+                                                                <Border Classes="card">
+                                                                    <ContentControl Content="{Binding}" />
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </TabItem>
+
+                    <TabItem Tag="power" Header="Power"
+                             ToolTip.Tip="Power: your overall strength, the average of the 8 weapons and armor pieces you wear, plus bonuses">
+                        <ScrollViewer Margin="0,8,0,0">
+                            <StackPanel Margin="0,0,8,8" Spacing="8" MaxWidth="900" HorizontalAlignment="Left">
+                                <TextBlock Classes="h1" Text="Getting stronger" />
+                                <TextBlock TextWrapping="Wrap" Text="{Binding Guide.PowerSummary}" />
+                                <Border Classes="card nextStep">
+                                    <TextBlock TextWrapping="Wrap" Text="{Binding Guide.PowerAdvice}" />
+                                </Border>
+                                <TextBlock Classes="h2" Text="WHAT YOU'RE WEARING" />
+                                <ItemsControl ItemsSource="{Binding Guide.PowerRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PowerRow">
+                                            <Border Classes="card">
+                                                <Grid ColumnDefinitions="120,*,Auto">
+                                                    <TextBlock Grid.Column="0" Classes="dim" VerticalAlignment="Center" Text="{Binding Slot}" TextWrapping="Wrap" />
+                                                    <StackPanel Grid.Column="1" Spacing="2">
+                                                        <TextBlock Text="{Binding Equipped}" TextWrapping="Wrap" />
+                                                        <TextBlock Foreground="#E2B85A" TextWrapping="Wrap" IsVisible="{Binding HasBetter}"
+                                                                   Text="{Binding Better, StringFormat='Higher: {0}'}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="2" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0" Text="{Binding EquippedPower}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Classes="h2" Text="HOW POWER GOES UP" />
+                                <TextBlock TextWrapping="Wrap" LineHeight="22"
+                                           Text="• New gear usually drops a little above the Power you're wearing, so always wear your highest-Power gear (Best of my gear does this for you).&#10;• Harder activities and weekly activities (see This week) drop better gear and give the biggest jumps.&#10;• Like an older weapon? Infuse a higher-Power one into it (see Gear › Infuse) so it keeps up.&#10;• The seasonal artifact adds a little bonus Power as you play." />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+
+                    <TabItem Tag="week" Header="This week"
+                             ToolTip.Tip="Weekly activities and rewards. Most reset every Tuesday.">
+                        <DockPanel Margin="0,8,0,0">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Content="Refresh" Command="{Binding Guide.RefreshCommand}" />
+                                <StackPanel>
+                                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Guide.ResetText}" />
+                                    <TextBlock Classes="dim" TextWrapping="Wrap" Text="{Binding Guide.Status}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <ScrollViewer>
+                                <StackPanel Margin="0,0,18,8">
+                                    <TextBlock Classes="h2" Margin="0,4,0,6" Text="EXPIRING SOON" IsVisible="{Binding Guide.HasExpiring}" />
+                                    <ItemsControl ItemsSource="{Binding Guide.Expiring}" />
+                                    <TextBlock Classes="h2" Text="THIS WEEK'S ACTIVITIES" />
+                                    <ItemsControl ItemsSource="{Binding Guide.Weekly}" />
+                                    <TextBlock Classes="h2" Text="ENDGAME (FOR LATER)" IsVisible="{Binding Guide.HasEndgame}" />
+                                    <TextBlock Classes="dim" Margin="0,0,0,6" TextWrapping="Wrap" IsVisible="{Binding Guide.HasEndgame}"
+                                               Text="Raids: six-player challenges that need teamwork. Worth trying once you're comfortable; each gives special rewards once a week." />
+                                    <ItemsControl ItemsSource="{Binding Guide.Endgame}" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </TabItem>
+                </TabControl>
             </TabItem>
 
             <!-- Sections group the pages: each has its own row of sub-tabs (on phones, one Section dropdown lists them all) -->
@@ -628,7 +836,8 @@
                             </ScrollViewer>
                         </Grid>
                     </TabItem>
-                    <TabItem Tag="rolls" Header="{Binding RollsHeader}">
+                    <TabItem Tag="rolls" Header="{Binding RollsHeader}"
+                             ToolTip.Tip="Every weapon graded against the community god-roll list. ★ god roll (keep), ↑ infusion fuel, ✕ safe to dismantle">
                         <Grid RowDefinitions="Auto,*">
                             <StackPanel Grid.Row="0" Spacing="6" Margin="0,8,0,8">
                                 <StackPanel Orientation="Horizontal" Spacing="12">
@@ -665,7 +874,8 @@
                             </ScrollViewer>
                         </Grid>
                     </TabItem>
-                    <TabItem Tag="dismantle" Header="{Binding DismantleHeader}">
+                    <TabItem Tag="dismantle" Header="{Binding DismantleHeader}"
+                             ToolTip.Tip="Dismantle: break an item down for materials. It's gone for good, so lock anything you want to keep">
                         <ScrollViewer>
                             <StackPanel Margin="0,8,8,8">
                                 <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,8"
@@ -694,7 +904,8 @@
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
-                    <TabItem Tag="infuse" Header="{Binding InfuseHeader}">
+                    <TabItem Tag="infuse" Header="{Binding InfuseHeader}"
+                             ToolTip.Tip="Infuse: feed a higher-Power item into one you like, so the one you like goes up to that Power">
                         <ScrollViewer>
                             <StackPanel Margin="0,8,8,8">
                                 <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,8"
@@ -976,7 +1187,8 @@
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
-                    <TabItem Tag="farm" Header="{Binding FarmHeader}">
+                    <TabItem Tag="farm" Header="{Binding FarmHeader}"
+                             ToolTip.Tip="Gear the active build uses that you don't own yet, and where it drops">
                         <ScrollViewer>
                             <StackPanel Margin="0,8,8,8">
                                 <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,8"

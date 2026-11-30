@@ -139,6 +139,11 @@ public sealed class ItemDef
     public List<InvestmentStat>? InvestmentStats { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Redacted { get; set; }
 
+    // Quests and bounties only: read from Bungie's data to build the Guide's file (ProgressData), never kept in the item data.
+    public List<string>? TraitIds { get; set; }
+    public SetDataBlock? SetData { get; set; }
+    public ObjectivesBlock? Objectives { get; set; }
+
     [JsonIgnore] public string Name => DisplayProperties.Name;
     [JsonIgnore] public string? IconUrl => string.IsNullOrEmpty(DisplayProperties.Icon) ? null : BungieClient.Root + DisplayProperties.Icon;
     [JsonIgnore] public bool IsWeapon => ItemType == ItemTypes.Weapon;
@@ -184,4 +189,22 @@ public sealed class VendorDef
     public uint Hash { get; set; }
     public DisplayProperties DisplayProperties { get; set; } = new();
     public List<VendorItemEntry> ItemList { get; set; } = [];
+}
+
+/// <summary>A quest step's place in its quest line.</summary>
+public sealed class SetDataBlock
+{
+    public List<SetDataItem> ItemList { get; set; } = [];
+    public string? QuestLineName { get; set; }
+    public string? QuestStepSummary { get; set; }
+}
+
+public sealed class SetDataItem
+{
+    public uint ItemHash { get; set; }
+}
+
+public sealed class ObjectivesBlock
+{
+    public List<uint> ObjectiveHashes { get; set; } = [];
 }
