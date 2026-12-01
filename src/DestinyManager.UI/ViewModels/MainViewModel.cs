@@ -1107,6 +1107,7 @@ public partial class MainViewModel : ViewModelBase
             lines.Add($"Roll: {review.Rating.Label}  ·  {review.VerdictLabel}");
             lines.Add(review.Advice);
         }
+        if (item.Def.IsWeapon && _wishlist.RollCount > 0 && _manifest is not null) lines.Add(_wishlist.ModeGrades(item, _manifest));
         if (item.Def.IsArmor)
         {
             lines.Add($"Stat total: {item.BaseStatTotal}");

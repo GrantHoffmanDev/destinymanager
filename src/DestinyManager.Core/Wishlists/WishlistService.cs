@@ -173,6 +173,22 @@ public sealed class WishlistService
 
     public RollRating Rate(OwnedItem item, Manifest.Manifest manifest) => Rate(item, manifest, Mode);
 
+    /// <summary>
+    /// The roll graded for PvE and for PvP. Separate is false when the list doesn't split this weapon's rolls by mode
+    /// (then both grades come from the same rolls).
+    /// </summary>
+    public (RollRating PvE, RollRating PvP, bool Separate) RateByMode(OwnedItem item, Manifest.Manifest manifest) =>
+        (Rate(item, manifest, GameMode.PvE), Rate(item, manifest, GameMode.PvP),
+         RollsFor(item.Def, manifest, GameMode.Both).Any(r => r.Mode != GameMode.Both));
+
+    /// <summary>One line for tooltips: "PvE: God roll · PvP: Partial (75%)".</summary>
+    public string ModeGrades(OwnedItem item, Manifest.Manifest manifest)
+    {
+        var (pve, pvp, separate) = RateByMode(item, manifest);
+        if (pve.Grade == RollGrade.NotListed) return "PvE / PvP: not on the god-roll list";
+        return separate ? $"PvE: {pve.Label}  ·  PvP: {pvp.Label}" : $"PvE and PvP: {pve.Label} (the list doesn't split this weapon by mode)";
+    }
+
     public RollRating Rate(OwnedItem item, Manifest.Manifest manifest, GameMode mode)
     {
         var rolls = RollsFor(item.Def, manifest, mode).ToList();

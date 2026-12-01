@@ -356,6 +356,7 @@ public partial class MainViewModel
                 {
                     var rating = _wishlist.Rate(roll, _manifest);
                     if (rating.Grade != RollGrade.NotListed) VendorDetailLines.Add(new DetailLine($"Roll: {rating.Label}. {rating.Summary}"));
+                    VendorDetailLines.Add(new DetailLine(_wishlist.ModeGrades(roll, _manifest)));
                 }
             }
             if (s.IsArmor)

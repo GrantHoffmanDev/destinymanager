@@ -105,6 +105,12 @@ foreach (var (width, height, label) in new[] { (1280.0, 860.0, "wide"), (1100.0,
 
         if (tag == "inventory")
         {
+            // Weapon hover text: the PvE / PvP grade line.
+            var tips = vm.InventoryRows.SelectMany(r => r.Cells.Append(r.Vault)).Where(c => c is not null)
+                .SelectMany(c => c!.Items.Prepend(c.Equipped)).OfType<ItemTile>()
+                .Where(t => t.Item.Def.IsWeapon).Select(t => t.ToolTip).Distinct().Take(6);
+            foreach (var t in tips) Console.WriteLine("  hover: " + t.Replace("\n", " // "));
+
             // Also the bottom rows (ghost, sparrow, ship, emblem), scrolled to the end.
             var scrollers = view.GetVisualDescendants().OfType<ScrollViewer>().Where(s => s.IsEffectivelyVisible).ToList();
             foreach (var s in scrollers) s.ScrollToEnd();
