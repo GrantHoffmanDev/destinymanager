@@ -110,6 +110,11 @@ foreach (var (width, height, label) in new[] { (1280.0, 860.0, "wide"), (1100.0,
                 .SelectMany(c => c!.Items.Prepend(c.Equipped)).OfType<ItemTile>()
                 .Where(t => t.Item.Def.IsWeapon).Select(t => t.ToolTip).Distinct().Take(6);
             foreach (var t in tips) Console.WriteLine("  hover: " + t.Replace("\n", " // "));
+            var weaponTiles = vm.InventoryRows.SelectMany(r => r.Cells.Append(r.Vault)).Where(c => c is not null)
+                .SelectMany(c => c!.Items.Prepend(c.Equipped)).OfType<ItemTile>().Where(t => t.Item.Def.IsWeapon).ToList();
+            Console.WriteLine($"  tiers: {weaponTiles.Count} weapons, " + string.Join(", ", weaponTiles.GroupBy(t => t.HasTier ? t.Tier : "none").OrderBy(g => g.Key).Select(g => $"{g.Key}: {g.Count()}")));
+            foreach (var t in weaponTiles.Where(t => t.HasTier).DistinctBy(t => t.Item.Name).Take(8))
+                Console.WriteLine($"  tier {t.Tier}: " + string.Join(" // ", t.ToolTip.Split('\n').Where(l => l.StartsWith("PvE") || l.StartsWith("PvP")).Prepend(t.Item.Name)));
 
             // Also the bottom rows (ghost, sparrow, ship, emblem), scrolled to the end.
             var scrollers = view.GetVisualDescendants().OfType<ScrollViewer>().Where(s => s.IsEffectivelyVisible).ToList();

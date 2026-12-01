@@ -21,8 +21,11 @@ public sealed record VendorNavRow(string Key, string Title, string? Detail, stri
 }
 
 /// <summary>One thing a vendor sells, as a tile: icon, price, and marks for collected / worth buying.</summary>
-public sealed record VendorTile(VendorSale Sale, string? Worth)
+public sealed record VendorTile(VendorSale Sale, string? Worth, string? Tier = null)
 {
+    public bool HasTier => Tier is not null;
+    public bool IsTierS => Tier == "S";
+    public bool IsTierA => Tier == "A";
     public string Name => Sale.Name;
     public string? IconUrl => Sale.IconUrl;
     public VendorCostLine? MainCost => Sale.Costs.FirstOrDefault();
@@ -206,7 +209,7 @@ public partial class MainViewModel
         VendorsEmpty = VendorSections.Count == 0;
     }
 
-    VendorTile Tile(VendorSale s) => new(s, _vendorWorth.GetValueOrDefault(s));
+    VendorTile Tile(VendorSale s) => new(s, _vendorWorth.GetValueOrDefault(s), s.IsWeapon ? _tiers.Letter(s.Name, CurrentMode) : null);
 
     static string VendorDetail(VendorStock v)
     {
@@ -356,8 +359,8 @@ public partial class MainViewModel
                 {
                     var rating = _wishlist.Rate(roll, _manifest);
                     if (rating.Grade != RollGrade.NotListed) VendorDetailLines.Add(new DetailLine($"Roll: {rating.Label}. {rating.Summary}"));
-                    VendorDetailLines.Add(new DetailLine(_wishlist.ModeGrades(roll, _manifest)));
                 }
+                foreach (var line in TierLines(roll, "this roll")) VendorDetailLines.Add(new DetailLine(line));
             }
             if (s.IsArmor)
             {

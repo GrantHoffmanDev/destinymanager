@@ -118,6 +118,29 @@
             <Setter Property="Margin" Value="0" />
             <Setter Property="Padding" Value="10" />
         </Style>
+        <!-- Weapon tier letters on tiles: S gold, A green, B and C plain -->
+        <Style Selector="Border.tier">
+            <Setter Property="Background" Value="#E62A3448" />
+            <Setter Property="CornerRadius" Value="0,0,0,3" />
+            <Setter Property="Padding" Value="3,0" />
+            <Setter Property="MinWidth" Value="13" />
+        </Style>
+        <Style Selector="Border.tier.s">
+            <Setter Property="Background" Value="#E8C84A" />
+        </Style>
+        <Style Selector="Border.tier.a">
+            <Setter Property="Background" Value="#3F9E62" />
+        </Style>
+        <Style Selector="TextBlock.tier">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.tier.s TextBlock.tier">
+            <Setter Property="Foreground" Value="#1A1408" />
+        </Style>
+
         <!-- Gear › Vendors -->
         <Style Selector="Button.vendorTile">
             <Setter Property="Background" Value="Transparent" />
@@ -679,6 +702,11 @@
                             IsVisible="{Binding HasBadge}">
                         <TextBlock FontSize="11" FontWeight="Bold" Foreground="#E8C84A" Text="{Binding Badge}" />
                     </Border>
+                    <!-- Weapon tier from live usage (S, A, B, C) -->
+                    <Border Classes="tier" Classes.s="{Binding IsTierS}" Classes.a="{Binding IsTierA}"
+                            HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding HasTier}">
+                        <TextBlock Classes="tier" Text="{Binding Tier}" />
+                    </Border>
                 </Grid>
             </Border>
         </DataTemplate>
@@ -764,6 +792,10 @@
                         <Border Background="#2E9E5B" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="16" Height="16"
                                 CornerRadius="8" Margin="0,0,1,1" IsVisible="{Binding Owned}">
                             <TextBlock Text="✓" FontSize="11" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border Classes="tier" Classes.s="{Binding IsTierS}" Classes.a="{Binding IsTierA}"
+                                HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="{Binding HasTier}">
+                            <TextBlock Classes="tier" Text="{Binding Tier}" />
                         </Border>
                         <Border Background="#CC000000" HorizontalAlignment="Left" VerticalAlignment="Bottom" Padding="3,0" IsVisible="{Binding HasQuantity}">
                             <TextBlock FontSize="10" Foreground="White" Text="{Binding QuantityText}" />

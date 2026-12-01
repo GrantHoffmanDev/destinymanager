@@ -121,6 +121,25 @@ public partial class MainViewModel : ViewModelBase
     List<Recommendation> _recs = [];
     List<(MetaBuildListing listing, BuildPlan plan)> _metaBuilds = [];
 
+    /// <summary>Weapon tiers from what this season's builds and top PvP players use (rebuilt when builds load).</summary>
+    WeaponTiers _tiers = WeaponTiers.Empty;
+
+    /// <summary>
+    /// One line per mode for a weapon's hover text: its tier (from live usage) and how your copy's roll grades.
+    /// "PvE: A tier · in 7 of 51 popular builds · your roll: God roll".
+    /// </summary>
+    IEnumerable<string> TierLines(OwnedItem weapon, string rollWord = "your roll")
+    {
+        if (_manifest is null) yield break;
+        var (pve, pvp, _) = _wishlist.RollCount > 0 ? _wishlist.RateByMode(weapon, _manifest) : (null, null, false);
+        foreach (var (mode, rating) in new[] { (GameMode.PvE, pve), (GameMode.PvP, pvp) })
+        {
+            var tier = _tiers.For(weapon.Name, mode);
+            var roll = rating is null || rating.Grade == RollGrade.NotListed ? "" : $" · {rollWord}: {rating.Label}";
+            yield return $"{tier.ModeName}: {tier.Text}{roll}";
+        }
+    }
+
     public string[] ModeOptions { get; } = ["PvE", "PvP", "Both"];
     [ObservableProperty] public partial string Mode { get; set; } = "PvE";
     [ObservableProperty] public partial string RecClass { get; set; } = "All my classes";
@@ -169,6 +188,7 @@ public partial class MainViewModel : ViewModelBase
                 }
             }
             _metaBuilds = builds;
+            _tiers = new WeaponTiers(builds);
             ScoreRecommendations();
             Recalculate(); // popular-build weapons now count as meta
             BuildInventory();
@@ -1107,7 +1127,7 @@ public partial class MainViewModel : ViewModelBase
             lines.Add($"Roll: {review.Rating.Label}  ·  {review.VerdictLabel}");
             lines.Add(review.Advice);
         }
-        if (item.Def.IsWeapon && _wishlist.RollCount > 0 && _manifest is not null) lines.Add(_wishlist.ModeGrades(item, _manifest));
+        if (item.Def.IsWeapon) lines.AddRange(TierLines(item));
         if (item.Def.IsArmor)
         {
             lines.Add($"Stat total: {item.BaseStatTotal}");
@@ -1116,7 +1136,7 @@ public partial class MainViewModel : ViewModelBase
         if (item.Locked) lines.Add("Locked");
         lines.Add("Drag to move · drop on the big slot to equip · double-click to equip on the selected character");
         return new ItemTile(item, item.Def.IconUrl, hasPower ? item.Power.ToString() : "", string.Join("\n", lines), item.Def.IsExotic,
-            review?.Badge ?? "");
+            review?.Badge ?? "", item.Def.IsWeapon ? _tiers.Letter(item.Name, CurrentMode) ?? "" : "");
     }
 
     /// <summary>Called by the Inventory tab when an item is dropped (or double-clicked).</summary>

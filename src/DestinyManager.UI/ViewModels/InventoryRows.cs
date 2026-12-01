@@ -4,9 +4,13 @@ using DestinyManager.Core.Profile;
 namespace DestinyManager.App.ViewModels;
 
 /// <summary>One item icon in the Inventory tab.</summary>
-public sealed record ItemTile(OwnedItem Item, string? IconUrl, string Power, string ToolTip, bool IsExotic, string Badge = "")
+public sealed record ItemTile(OwnedItem Item, string? IconUrl, string Power, string ToolTip, bool IsExotic, string Badge = "", string Tier = "")
 {
     public bool HasBadge => Badge.Length > 0;
+    /// <summary>Weapon tier letter (S, A, B, C) from live usage; empty when not in the meta.</summary>
+    public bool HasTier => Tier.Length > 0;
+    public bool IsTierS => Tier == "S";
+    public bool IsTierA => Tier == "A";
     public bool HasPower => Power.Length > 0;
 }
 
