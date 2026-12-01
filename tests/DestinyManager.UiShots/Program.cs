@@ -63,6 +63,13 @@ Pump(() => guide.IsCompleted, TimeSpan.FromMinutes(1));
 Console.WriteLine("Guide: " + vm.Guide.Status);
 Console.WriteLine("Status: " + vm.Status);
 
+void Shot(string name)
+{
+    var file = Path.Combine(outDir, name + ".png");
+    window.CaptureRenderedFrame()?.Save(file);
+    Console.WriteLine(file);
+}
+
 var tabs = view.FindControl<TabControl>("MainTabs")!;
 foreach (var (width, height, label) in new[] { (1280.0, 860.0, "wide"), (1100.0, 860.0, "narrow"), (390.0, 844.0, "phone") })
 {
@@ -104,6 +111,36 @@ foreach (var (width, height, label) in new[] { (1280.0, 860.0, "wide"), (1100.0,
             window.CaptureRenderedFrame()?.Save(end);
             Console.WriteLine(end);
             foreach (var s in scrollers) s.ScrollToHome();
+        }
+
+        if (tag == "fashion")
+        {
+            // The picker and some picks. Picks only change the draft on screen: Apply is never pressed.
+            Pump(() => vm.FashionRows.Count > 0, TimeSpan.FromMinutes(1));
+            Console.WriteLine($"Fashion: {vm.FashionRows.Count} pieces. {vm.FashionStatus}");
+            var armor = vm.FashionRows.FirstOrDefault(r => r.Item.Def.IsArmor && r.HasOrnamentSocket);
+            if (armor is not null)
+            {
+                vm.PickShaderCommand.Execute(armor);
+                Console.WriteLine($"  shader picker: {vm.PickerChoices.Count} choices; {vm.PickerSubtitle}");
+                Pump(() => false, TimeSpan.FromMilliseconds(1500));
+                Shot($"{label}-{i:D2}-{tag}-shaders");
+                vm.PickerSelected = vm.PickerChoices.FirstOrDefault(c => !c.IsCurrent && !c.Plug.IsDefault);
+                vm.UsePickedCommand.Execute("armor");
+
+                vm.PickOrnamentCommand.Execute(vm.FashionRows.First(r => r.Item.BucketHash == armor.Item.BucketHash));
+                Console.WriteLine($"  ornament picker: {vm.PickerChoices.Count} choices ({string.Join(", ", vm.PickerChoices.Take(6).Select(c => c.Name))}); {vm.PickerSubtitle}");
+                vm.PickerSelected = vm.PickerChoices.FirstOrDefault(c => !c.IsCurrent && c.HasScreenshot) ?? vm.PickerSelected;
+                Pump(() => false, TimeSpan.FromMilliseconds(2500));
+                Shot($"{label}-{i:D2}-{tag}-ornaments");
+                vm.UsePickedCommand.Execute("piece");
+                Pump(() => false, TimeSpan.FromMilliseconds(800));
+                Console.WriteLine($"  draft: {vm.DraftSummary}");
+                Shot($"{label}-{i:D2}-{tag}-draft");
+                vm.ClearDraftCommand.Execute(null);
+            }
+            foreach (var r in vm.FashionRows)
+                Console.WriteLine($"  {r.Slot}: {r.ItemName} | {r.ShaderName} | {r.OrnamentName}");
         }
     }
 }

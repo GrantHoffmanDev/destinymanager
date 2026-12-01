@@ -80,6 +80,44 @@
         <Style Selector="Border.card.done">
             <Setter Property="Opacity" Value="0.6" />
         </Style>
+        <!-- Fashion: a piece (or a saved look) with changes waiting / attached to the build -->
+        <Style Selector="Border.card.changed">
+            <Setter Property="BorderBrush" Value="#B3E2B85A" />
+        </Style>
+        <!-- Fashion: a shader or ornament you can tap to change -->
+        <Style Selector="Button.lookCell">
+            <Setter Property="Background" Value="#14FFFFFF" />
+            <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.lookCell.changed">
+            <Setter Property="BorderBrush" Value="#E2B85A" />
+            <Setter Property="Background" Value="#1FE2B85A" />
+        </Style>
+        <Style Selector="Button.lookCell:disabled">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+        <!-- The picker's tiles -->
+        <Style Selector="ListBox.picker ListBoxItem">
+            <Setter Property="Padding" Value="3,4" />
+            <Setter Property="Margin" Value="0,0,2,2" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+        <Style Selector="ListBox.picker ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="#40E2B85A" />
+        </Style>
+        <Style Selector="Border.pickerSheet">
+            <Setter Property="Margin" Value="24,12" />
+        </Style>
+        <Style Selector="Grid#Root.narrow Border.pickerSheet">
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Padding" Value="10" />
+        </Style>
         <Style Selector="Border.badge">
             <Setter Property="Background" Value="#40E2B85A" />
             <Setter Property="Padding" Value="6,1" />
@@ -94,6 +132,18 @@
         </Style>
         <Style Selector="Border.card:pointerover">
             <Setter Property="BorderBrush" Value="#59FFFFFF" />
+        </Style>
+        <Style Selector="TextBox.pickerSearch">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Grid#Root.narrow TextBox.pickerSearch">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Image#PickerScreenshot">
+            <Setter Property="MaxHeight" Value="170" />
+        </Style>
+        <Style Selector="Grid#Root.narrow Image#PickerScreenshot">
+            <Setter Property="MaxHeight" Value="120" />
         </Style>
         <Style Selector="Border.statusLine">
             <Setter Property="Height" Value="1" />
@@ -510,6 +560,85 @@
                             <TextBlock Text="{Binding OrnamentName}" TextWrapping="Wrap" />
                         </StackPanel>
                     </StackPanel>
+                </Grid>
+              </Panel>
+            </Border>
+        </DataTemplate>
+        <!-- Gear › Fashion: a piece you have on; tap its shader or ornament to pick another (gold = changed, not applied yet) -->
+        <DataTemplate DataType="vm:FashionRow" x:DataType="vm:FashionRow">
+            <Border Classes="card" Classes.changed="{Binding Changed}">
+              <Panel>
+                <StackPanel Classes="narrowOnly" Spacing="6">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Undo" IsVisible="{Binding Changed}" VerticalAlignment="Center"
+                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ResetFashionRowCommand}" CommandParameter="{Binding}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Image Classes="icon" local:RemoteImage.Url="{Binding ItemIcon}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Classes="dim" Text="{Binding Slot}" />
+                                <TextBlock Text="{Binding ItemName}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+                    <Grid ColumnDefinitions="*,6,*">
+                        <Button Grid.Column="0" Classes="lookCell" Classes.changed="{Binding ShaderChanged}" IsEnabled="{Binding HasShaderSocket}"
+                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PickShaderCommand}" CommandParameter="{Binding}">
+                            <DockPanel>
+                                <Image DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,6,0" VerticalAlignment="Top" local:RemoteImage.Url="{Binding ShaderIcon}" />
+                                <StackPanel>
+                                    <TextBlock Classes="dim" FontSize="12" Text="Shader" />
+                                    <TextBlock FontSize="13" Text="{Binding ShaderName}" TextWrapping="Wrap" />
+                                    <TextBlock FontSize="11" Foreground="#E2B85A" Text="{Binding ShaderWasText}" TextWrapping="Wrap" IsVisible="{Binding ShaderChanged}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                        <Button Grid.Column="2" Classes="lookCell" Classes.changed="{Binding OrnamentChanged}" IsEnabled="{Binding HasOrnamentSocket}"
+                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PickOrnamentCommand}" CommandParameter="{Binding}">
+                            <DockPanel>
+                                <Image DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,6,0" VerticalAlignment="Top" local:RemoteImage.Url="{Binding OrnamentIcon}" />
+                                <StackPanel>
+                                    <TextBlock Classes="dim" FontSize="12" Text="Ornament" />
+                                    <TextBlock FontSize="13" Text="{Binding OrnamentName}" TextWrapping="Wrap" />
+                                    <TextBlock FontSize="11" Foreground="#E2B85A" Text="{Binding OrnamentWasText}" TextWrapping="Wrap" IsVisible="{Binding OrnamentChanged}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+                <Grid Classes="wideOnly" ColumnDefinitions="2*,3*,3*,76">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                        <Image Classes="icon" local:RemoteImage.Url="{Binding ItemIcon}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Classes="dim" Text="{Binding Slot}" />
+                            <TextBlock Text="{Binding ItemName}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="lookCell" Classes.changed="{Binding ShaderChanged}" IsEnabled="{Binding HasShaderSocket}" Margin="0,0,6,0"
+                            ToolTip.Tip="Pick a different shader"
+                            Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PickShaderCommand}" CommandParameter="{Binding}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Image Classes="icon" local:RemoteImage.Url="{Binding ShaderIcon}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Classes="dim" Text="Shader" />
+                                <TextBlock Text="{Binding ShaderName}" TextWrapping="Wrap" />
+                                <TextBlock FontSize="12" Foreground="#E2B85A" Text="{Binding ShaderWasText}" IsVisible="{Binding ShaderChanged}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Classes="lookCell" Classes.changed="{Binding OrnamentChanged}" IsEnabled="{Binding HasOrnamentSocket}" Margin="0,0,6,0"
+                            ToolTip.Tip="Pick a different ornament"
+                            Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PickOrnamentCommand}" CommandParameter="{Binding}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Image Classes="icon" local:RemoteImage.Url="{Binding OrnamentIcon}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Classes="dim" Text="Ornament" />
+                                <TextBlock Text="{Binding OrnamentName}" TextWrapping="Wrap" />
+                                <TextBlock FontSize="12" Foreground="#E2B85A" Text="{Binding OrnamentWasText}" IsVisible="{Binding OrnamentChanged}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="3" Content="Undo" VerticalAlignment="Center" IsVisible="{Binding Changed}"
+                            Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ResetFashionRowCommand}" CommandParameter="{Binding}" />
                 </Grid>
               </Panel>
             </Border>
@@ -1252,22 +1381,65 @@
                     </TabItem>
                     <!-- Shaders, ornaments and emblems: how gear looks, kept apart from the gear itself -->
                     <TabItem Tag="fashion" Header="Fashion"
-                             ToolTip.Tip="Shaders, ornaments and emblems: put on a build's look, see what you're wearing, swap emblems">
+                             ToolTip.Tip="Shaders and ornaments (pick your own, save looks) and emblems">
+                      <Grid>
                         <ScrollViewer>
                             <StackPanel Margin="0,8,8,8">
-                                <TextBlock Classes="dim" TextWrapping="Wrap" Text="{Binding FashionStatus}"
+                                <TextBlock Classes="h2" Margin="0,0,0,4" Text="WHAT YOU'RE WEARING" />
+                                <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,6" Text="{Binding DraftSummary}" />
+                                <TextBlock TextWrapping="Wrap" Margin="0,0,0,6" Foreground="#E2B85A" Text="{Binding FashionStatus}"
                                            IsVisible="{Binding FashionStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <WrapPanel IsVisible="{Binding HasDraft}">
+                                    <Button Classes="accent" Margin="0,0,6,6" Content="Apply changes" Command="{Binding ApplyDraftCommand}"
+                                            ToolTip.Tip="Puts your picks on in the game. Only changes how your gear looks." />
+                                    <Button Margin="0,0,6,6" Content="Undo all" Command="{Binding ClearDraftCommand}" />
+                                </WrapPanel>
+                                <ItemsControl ItemsSource="{Binding FashionRows}" />
 
                                 <StackPanel IsVisible="{Binding HasBuildLook}">
                                     <TextBlock Classes="h2" Text="{Binding BuildLookTitle}" TextWrapping="Wrap" />
                                     <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,6"
-                                               Text="The shaders and ornaments the build's author used. Applying them only changes how your gear looks, on the pieces your character has on now. Ones you haven't unlocked are skipped." />
+                                               Text="The shaders and ornaments the build's author used. Start from it to load the ones you've unlocked as your changes, then adjust anything before applying." />
                                     <ItemsControl ItemsSource="{Binding BuildLook}" />
-                                    <Button Classes="accent" Margin="0,4,0,0" Content="Apply this look" Command="{Binding ApplyLookCommand}" />
+                                    <Button Margin="0,4,0,0" Content="Start from this look" Command="{Binding UseBuildLookCommand}" />
                                 </StackPanel>
 
-                                <TextBlock Classes="h2" Text="WHAT YOU'RE WEARING" />
-                                <ItemsControl ItemsSource="{Binding WornLook}" />
+                                <TextBlock Classes="h2" Text="SAVED LOOKS" />
+                                <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,6"
+                                           Text="Save what you're wearing (with your changes) to put it back on later. Shaders carry over to other gear; ornaments only fit the gear they were made for." />
+                                <DockPanel Margin="0,0,0,6">
+                                    <Button DockPanel.Dock="Right" Margin="6,0,0,0" Content="Save look" Command="{Binding SaveLookCommand}" />
+                                    <TextBox Text="{Binding NewLookName}" Watermark="Name (optional)" MaxLength="40" />
+                                </DockPanel>
+                                <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,6" Text="{Binding AttachedLookText}"
+                                           IsVisible="{Binding HasSavedLooks}" />
+                                <ItemsControl ItemsSource="{Binding SavedLooks}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:SavedLookRow">
+                                            <Border Classes="card" Classes.changed="{Binding IsAttached}">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="dim" FontSize="12" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                                    <WrapPanel>
+                                                        <Button Classes="accent" Margin="0,0,6,6" Content="Put on"
+                                                                ToolTip.Tip="Applies this look in the game now"
+                                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ApplySavedLookCommand}" CommandParameter="{Binding}" />
+                                                        <Button Margin="0,0,6,6" Content="Load to change"
+                                                                ToolTip.Tip="Loads it as your changes, so you can adjust it before applying"
+                                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).LoadLookCommand}" CommandParameter="{Binding}" />
+                                                        <Button Margin="0,0,6,6" Content="Use with this build" IsVisible="{Binding CanAttach}"
+                                                                ToolTip.Tip="Optimize puts this look on after the active build's gear"
+                                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).AttachLookCommand}" CommandParameter="{Binding}" />
+                                                        <Button Margin="0,0,6,6" Content="Stop using with build" IsVisible="{Binding Look.BuildUrl, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).DetachLookCommand}" CommandParameter="{Binding}" />
+                                                        <Button Margin="0,0,6,6" Content="Delete"
+                                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).DeleteLookCommand}" CommandParameter="{Binding}" />
+                                                    </WrapPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
 
                                 <TextBlock Classes="h2" Text="EMBLEMS" />
                                 <TextBlock Classes="dim wideOnly" TextWrapping="Wrap" Margin="0,0,0,6"
@@ -1301,6 +1473,70 @@
                                 </ItemsControl>
                             </StackPanel>
                         </ScrollViewer>
+
+                        <!-- The picker: shaders (or ornaments) you've unlocked that fit the piece; picks only change the draft -->
+                        <Border Background="#E6070A12" IsVisible="{Binding IsPickerOpen}">
+                            <Border Classes="card pickerSheet" Padding="14" Background="#0D1320" BorderBrush="#E2B85A" BorderThickness="1">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="Close" Command="{Binding ClosePickerCommand}" VerticalAlignment="Top" />
+                                            <StackPanel Spacing="2" Margin="0,0,8,0">
+                                                <TextBlock FontSize="17" FontWeight="SemiBold" Text="{Binding PickerTitle}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="dim" FontSize="12" Text="{Binding PickerSubtitle}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <!-- The one you tapped: a big picture, and where it goes -->
+                                        <Border Classes="card" Margin="0" IsVisible="{Binding PickerSelected, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                            <StackPanel Spacing="6">
+                                                <Image x:Name="PickerScreenshot" Stretch="Uniform" HorizontalAlignment="Left"
+                                                       IsVisible="{Binding PickerSelected.HasScreenshot, FallbackValue=False}"
+                                                       local:RemoteImage.Url="{Binding PickerSelected.PreviewUrl, FallbackValue={x:Null}}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <Image Width="40" Height="40" local:RemoteImage.Url="{Binding PickerSelected.IconUrl, FallbackValue={x:Null}}" />
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock FontWeight="SemiBold" Text="{Binding PickerSelected.Name, FallbackValue=''}" TextWrapping="Wrap" />
+                                                        <TextBlock Classes="dim" FontSize="12" Text="{Binding PickerSelected.Marker, FallbackValue=''}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                                <WrapPanel IsVisible="{Binding PickerIsShader}">
+                                                    <Button Classes="accent" Margin="0,0,6,6" Content="This piece" Command="{Binding UsePickedCommand}" CommandParameter="piece" />
+                                                    <Button Margin="0,0,6,6" Content="All armor" Command="{Binding UsePickedCommand}" CommandParameter="armor" />
+                                                    <Button Margin="0,0,6,6" Content="All weapons" Command="{Binding UsePickedCommand}" CommandParameter="weapons" />
+                                                    <Button Margin="0,0,6,6" Content="Everything" Command="{Binding UsePickedCommand}" CommandParameter="all" />
+                                                </WrapPanel>
+                                                <Button Classes="accent" Content="Use this ornament" IsVisible="{Binding !PickerIsShader}"
+                                                        Command="{Binding UsePickedCommand}" CommandParameter="piece" />
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBox Classes="lineSearch pickerSearch" Text="{Binding PickerQuery}" Watermark="Search by name" />
+                                        <TextBlock Classes="dim" Text="Nothing matches that search." IsVisible="{Binding PickerEmpty}" />
+                                    </StackPanel>
+                                    <ListBox x:Name="PickerList" Classes="picker" DoubleTapped="OnPickerDoubleTapped" ItemsSource="{Binding PickerChoices}" SelectedItem="{Binding PickerSelected}"
+                                             Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:PlugChoice">
+                                                <StackPanel Width="66" Spacing="3" ToolTip.Tip="{Binding Name}">
+                                                    <Panel Width="52" Height="52" HorizontalAlignment="Center">
+                                                        <Image local:RemoteImage.Url="{Binding IconUrl}" />
+                                                        <Border Background="#E2B85A" HorizontalAlignment="Right" VerticalAlignment="Top" Width="10" Height="10"
+                                                                CornerRadius="5" Margin="0,2,2,0" IsVisible="{Binding HasMarker}" />
+                                                    </Panel>
+                                                    <TextBlock FontSize="11" Text="{Binding Name}" TextWrapping="Wrap" MaxLines="2"
+                                                               TextTrimming="CharacterEllipsis" TextAlignment="Center" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+                            </Border>
+                        </Border>
+                      </Grid>
                     </TabItem>
                 </TabControl>
             </TabItem>

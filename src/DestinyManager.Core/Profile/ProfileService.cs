@@ -77,7 +77,33 @@ public static class ProfileService
             foreach (var c in eq.EnumerateObject())
                 if (c.Value.TryGetProperty("items", out var arr)) AddItems(arr, c.Name, true);
 
-        return new ProfileSnapshot { Membership = m, Characters = characters, Items = items, InventoryShared = inventoryShared };
+        // Unlocked shaders, ornaments and other plugs (these come with the sockets component).
+        var plugSets = TryPath(r, out var pps, "profilePlugSets", "data", "plugs") ? PlugSets(pps) : [];
+        var characterPlugSets = new Dictionary<string, Dictionary<uint, List<uint>>>();
+        if (TryPath(r, out var cps, "characterPlugSets", "data"))
+            foreach (var c in cps.EnumerateObject())
+                if (c.Value.TryGetProperty("plugs", out var plugs)) characterPlugSets[c.Name] = PlugSets(plugs);
+
+        return new ProfileSnapshot
+        {
+            Membership = m, Characters = characters, Items = items, InventoryShared = inventoryShared,
+            PlugSets = plugSets, CharacterPlugSets = characterPlugSets,
+        };
+    }
+
+    /// <summary>Plug set hash → the plugs in it that can be inserted (unlocked).</summary>
+    static Dictionary<uint, List<uint>> PlugSets(JsonElement plugs)
+    {
+        var sets = new Dictionary<uint, List<uint>>();
+        if (plugs.ValueKind != JsonValueKind.Object) return sets;
+        foreach (var set in plugs.EnumerateObject())
+        {
+            if (!uint.TryParse(set.Name, out var hash) || set.Value.ValueKind != JsonValueKind.Array) continue;
+            sets[hash] = set.Value.EnumerateArray()
+                .Where(p => !(p.TryGetProperty("canInsert", out var ci) && ci.ValueKind == JsonValueKind.False))
+                .Select(p => UInt(p, "plugItemHash")).Where(h => h != 0).Distinct().ToList();
+        }
+        return sets;
     }
 
     static OwnedItem BuildItem(Manifest.Manifest manifest, ItemDef def, JsonElement it, string id, string? characterId, bool equipped,
@@ -100,12 +126,15 @@ public static class ProfileService
             foreach (var s in arr.EnumerateArray()) plugs.Add(UInt(s, "plugHash"));
 
         var reusablePlugs = new Dictionary<int, List<uint>>();
+        var lockedPlugs = new HashSet<uint>();
         if (reusable.ValueKind == JsonValueKind.Object && reusable.TryGetProperty(id, out var rp) && rp.TryGetProperty("plugs", out var byIndex))
         {
             foreach (var p in byIndex.EnumerateObject())
             {
                 if (!int.TryParse(p.Name, out var index)) continue;
                 reusablePlugs[index] = p.Value.EnumerateArray().Select(x => UInt(x, "plugItemHash")).Where(h => h != 0).ToList();
+                foreach (var x in p.Value.EnumerateArray())
+                    if (x.TryGetProperty("canInsert", out var ci) && ci.ValueKind == JsonValueKind.False) lockedPlugs.Add(UInt(x, "plugItemHash"));
             }
         }
 
@@ -139,6 +168,7 @@ public static class ProfileService
             EnergyUsed = energyUsed,
             Plugs = plugs,
             ReusablePlugs = reusablePlugs,
+            LockedPlugs = lockedPlugs,
             Stats = statValues,
             BaseStats = baseStats,
         };

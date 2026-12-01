@@ -47,6 +47,9 @@ public sealed class OwnedItem
     /// <summary>Plugs that can be inserted per socket index (rolled perk options, unlocked subclass options, etc.).</summary>
     public Dictionary<int, List<uint>> ReusablePlugs { get; init; } = [];
 
+    /// <summary>Plugs listed in ReusablePlugs that Bungie says can't be inserted yet (e.g. ornaments not unlocked).</summary>
+    public HashSet<uint> LockedPlugs { get; init; } = [];
+
     /// <summary>Current stat values (armor stats include mod bonuses).</summary>
     public Dictionary<uint, int> Stats { get; init; } = [];
 
@@ -75,6 +78,20 @@ public sealed class ProfileSnapshot
 
     /// <summary>False when Bungie withheld the vault and character inventories (missing OAuth scope).</summary>
     public bool InventoryShared { get; init; } = true;
+
+    /// <summary>Unlocked plugs in account-wide plug sets (shaders, ornaments...): plug set hash → plugs that can be inserted.</summary>
+    public Dictionary<uint, List<uint>> PlugSets { get; init; } = [];
+
+    /// <summary>The same per character: character id → plug set hash → plugs that can be inserted.</summary>
+    public Dictionary<string, Dictionary<uint, List<uint>>> CharacterPlugSets { get; init; } = [];
+
+    /// <summary>Unlocked plugs in a plug set for this character (account-wide ones plus the character's own).</summary>
+    public IEnumerable<uint> UnlockedPlugs(uint plugSetHash, string? characterId)
+    {
+        var shared = PlugSets.GetValueOrDefault(plugSetHash) ?? [];
+        var own = characterId is not null && CharacterPlugSets.TryGetValue(characterId, out var sets) ? sets.GetValueOrDefault(plugSetHash) ?? [] : [];
+        return shared.Concat(own);
+    }
 
     public CharacterInfo? Character(string? id) => Characters.FirstOrDefault(c => c.Id == id);
 

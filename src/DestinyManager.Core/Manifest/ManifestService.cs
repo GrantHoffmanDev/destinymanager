@@ -127,7 +127,7 @@ public sealed class ManifestService
             || c.Equals("ship.spawnfx", StringComparison.OrdinalIgnoreCase) || c.Equals("mementos", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Bump whenever the slim filter or fields change, so old caches (and the website copy) are rebuilt.</summary>
-    public const string CacheFormat = "v8";
+    public const string CacheFormat = "v9";
 
     /// <summary>Where the desktop app keeps the item data (and the Guide's quest data).</summary>
     public static string CacheDir => Path.Combine(AppConfig.DataDir, "manifest");
@@ -251,6 +251,7 @@ public sealed class ManifestService
         if (def.IsWeapon || def.IsArmor) def.Plug = null; // their ornament category; never used
         def.TraitIds = null; // only the Guide's quest data uses these
         def.SetData = null;
+        def.Screenshot = null; // ornament pictures live in cosmetics.json
         def.Objectives = null;
         if (!def.IsArmor && def.Plug is null) def.InvestmentStats = null;
         def.DisplayProperties.Description = def.IsSubclass || def.Plug is not null ? def.DisplayProperties.Description : "";

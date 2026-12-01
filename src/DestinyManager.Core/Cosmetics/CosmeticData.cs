@@ -28,8 +28,13 @@ public sealed class CosmeticPlug
     public string? Icon { get; set; }
     /// <summary>Bungie's plug category ("shader", "armor_skins_hunter_head", ...): which sockets accept it.</summary>
     public string Category { get; set; } = "";
+    /// <summary>Ornaments: Bungie's preview picture of the item wearing it.</summary>
+    public string? Screenshot { get; set; }
     [JsonIgnore] public bool IsShader => CosmeticDataService.IsShaderCategory(Category);
     [JsonIgnore] public string? IconUrl => string.IsNullOrEmpty(Icon) ? null : BungieClient.Root + Icon;
+    [JsonIgnore] public string? ScreenshotUrl => string.IsNullOrEmpty(Screenshot) ? null : BungieClient.Root + Screenshot;
+    /// <summary>"Default Shader" / "Default Ornament": puts the piece back to how it came.</summary>
+    [JsonIgnore] public bool IsDefault => Name.StartsWith("Default ", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>An in-game loadout name ("Alpha"), color or icon. Text is the name, or the image's path.</summary>
@@ -115,6 +120,7 @@ public static class CosmeticDataService
                 Name = i.Name,
                 Icon = string.IsNullOrEmpty(i.DisplayProperties.Icon) ? null : i.DisplayProperties.Icon,
                 Category = i.Plug!.PlugCategoryIdentifier!,
+                Screenshot = IsShaderCategory(i.Plug!.PlugCategoryIdentifier!) || string.IsNullOrEmpty(i.Screenshot) ? null : i.Screenshot,
             })
             .ToList();
 

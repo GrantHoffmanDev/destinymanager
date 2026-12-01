@@ -793,13 +793,31 @@ public partial class MainViewModel : ViewModelBase
 
     async Task ApplyAsync() => await ApplyWithResultAsync();
 
+    /// <summary>Reloads the inventory after changes; doesn't loop: the reload must not trigger another auto-apply.</summary>
+    async Task ReloadWithoutAutoApplyAsync()
+    {
+        var autoApply = AutoApply;
+        AutoApply = false;
+        try
+        {
+            await LoadProfileAsync();
+        }
+        finally
+        {
+            AutoApply = autoApply;
+        }
+    }
+
     /// <summary>Runs every pending plan step, reloads the inventory, and returns the steps that ran.</summary>
     async Task<List<PlannedAction>> ApplyWithResultAsync()
     {
         var pending = _result!.Actions.Where(a => a.Status is ActionStatus.Pending or ActionStatus.Failed).ToList();
         if (pending.Count == 0)
         {
-            Status = "Nothing to do. Your character already matches the build.";
+            // The gear is right; the build's attached look may still need putting on.
+            var look = await ApplyAttachedLookAsync();
+            if (look.Length > 0) await ReloadWithoutAutoApplyAsync();
+            Status = "Nothing to do. Your character already matches the build." + look;
             return pending;
         }
 
@@ -816,17 +834,11 @@ public partial class MainViewModel : ViewModelBase
         var failed = pending.Count(a => a.Status == ActionStatus.Failed);
         var done = pending.Count(a => a.Status == ActionStatus.Done);
 
-        var autoApply = AutoApply;
-        AutoApply = false; // don't loop: the refresh below must not trigger another auto-apply
-        try
-        {
-            await LoadProfileAsync();
-        }
-        finally
-        {
-            AutoApply = autoApply;
-        }
-        Status = $"Optimize finished: {done} done, {failed} failed. " + (failed > 0 ? "Failed steps are listed under Notes. " : "") + Summary();
+        await ReloadWithoutAutoApplyAsync();
+        // Then the look attached to this build (Gear › Fashion), on the gear that's on now.
+        var lookLine = await ApplyAttachedLookAsync();
+        if (lookLine.Length > 0) await ReloadWithoutAutoApplyAsync();
+        Status = $"Optimize finished: {done} done, {failed} failed. " + (failed > 0 ? "Failed steps are listed under Notes. " : "") + Summary() + lookLine;
         foreach (var a in pending.Where(a => a.Status == ActionStatus.Failed))
             Notes.Insert(0, $"Failed: {a.Description} ({a.Result})");
         return pending;

@@ -71,6 +71,12 @@ public partial class MainView : UserControl
     /// <summary>Phones: the status line shows one line; tapping it shows the rest (and tapping again folds it).</summary>
     void OnStatusTapped(object? sender, TappedEventArgs e) => StatusText.Classes.Set("expanded", !StatusText.Classes.Contains("expanded"));
 
+    /// <summary>Fashion picker: double-click (or double-tap) a shader or ornament to use it on that piece.</summary>
+    void OnPickerDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && vm.PickerSelected is not null) vm.UsePickedCommand.Execute("piece");
+    }
+
     /// <summary>Phones: ••• › Import build...: the same link box as on desktop, opened under the phone menu.</summary>
     void OnPhoneImportClicked(object? sender, RoutedEventArgs e) =>
         Avalonia.Threading.Dispatcher.UIThread.Post(() => ImportMenuButton.Flyout?.ShowAt(PhoneMenuButton));

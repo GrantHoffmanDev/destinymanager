@@ -132,6 +132,8 @@ public sealed class ItemDef
     public int ItemSubType { get; set; }
     public int ClassType { get; set; } = 3;
     public InventoryBlock? Inventory { get; set; }
+    /// <summary>Bungie's preview picture. Kept only for ornaments (in cosmetics.json); left out of the main item data.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Screenshot { get; set; }
     public EquippingBlock? EquippingBlock { get; set; }
     public uint? CollectibleHash { get; set; }
     public PlugBlock? Plug { get; set; }
