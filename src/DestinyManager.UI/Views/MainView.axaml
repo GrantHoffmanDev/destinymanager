@@ -293,6 +293,54 @@
         <Style Selector="Grid#Root.narrow :is(Panel).wideOnly">
             <Setter Property="IsVisible" Value="False" />
         </Style>
+        <!-- Phones: section bar at the bottom, page chips at the top, one-line status -->
+        <Style Selector="Border.sectionBar">
+            <Setter Property="Margin" Value="-8,8,-8,-8" />
+            <Setter Property="Background" Value="#F20A0F1A" />
+            <Setter Property="BorderBrush" Value="#59E2B85A" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
+        <Style Selector="Button.sectionTab">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0,2,0,0" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="MinHeight" Value="52" />
+            <Setter Property="Padding" Value="2,6" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="1" />
+            <Setter Property="Foreground" Value="#B3FFFFFF" />
+        </Style>
+        <Style Selector="Button.sectionTab.selected">
+            <Setter Property="BorderBrush" Value="#E2B85A" />
+            <Setter Property="Foreground" Value="#E2B85A" />
+        </Style>
+        <Style Selector="Button.chip">
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Background" Value="#26FFFFFF" />
+            <Setter Property="BorderBrush" Value="#33FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Button.chip.selected">
+            <Setter Property="Background" Value="#33E2B85A" />
+            <Setter Property="BorderBrush" Value="#E2B85A" />
+            <Setter Property="Foreground" Value="#E2B85A" />
+        </Style>
+        <Style Selector="Grid#Root.narrow Grid.statusRow">
+            <Setter Property="Margin" Value="0,6,0,0" />
+        </Style>
+        <Style Selector="Grid#Root.narrow TextBlock.status">
+            <Setter Property="MaxLines" Value="1" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="Grid#Root.narrow TextBlock.status.expanded">
+            <Setter Property="MaxLines" Value="0" />
+        </Style>
         <!-- Search boxes that sit on their own line fill it on phones -->
         <Style Selector="TextBox.lineSearch">
             <Setter Property="Width" Value="260" />
@@ -536,10 +584,12 @@
         </DataTemplate>
     </UserControl.DataTemplates>
 
-    <Grid x:Name="Root" RowDefinitions="Auto,Auto,*,Auto">
+    <!-- Rows: top bar, build bar, pages, status line, and (phones only) the section bar at the bottom -->
+    <Grid x:Name="Root" RowDefinitions="Auto,Auto,*,Auto,Auto">
 
-        <!-- Top bar: title and account on the left, Sign out on the right -->
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12" IsVisible="{Binding IsSignedIn}">
+        <!-- Top bar: title and account on the left, Sign out on the right (desktop; phones use the ••• menu) -->
+        <Panel Grid.Row="0" Classes="wideOnly">
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12" IsVisible="{Binding IsSignedIn}">
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                 <TextBlock Classes="brand" Text="DESTINY MANAGER" />
                 <TextBlock Classes="dim wideOnly" VerticalAlignment="Center" Text="{Binding AccountName}" />
@@ -547,6 +597,7 @@
             <Button Grid.Column="1" Content="Sign out" Command="{Binding SignOutCommand}"
                     IsVisible="{Binding IsSignedIn}" />
         </Grid>
+        </Panel>
 
         <!-- Sign-in panel (signed out) / build bar (signed in) -->
         <!-- Sign-in screen (signed out): a centered welcome card -->
@@ -606,7 +657,53 @@
             </Border>
         </ScrollViewer>
 
-        <StackPanel Grid.Row="1" Spacing="8" IsVisible="{Binding IsSignedIn}" Margin="0,0,0,12">
+        <!-- Phones: a two-row header (character, mode, menu / saved build, Optimize now); everything else is in ••• -->
+        <Panel Grid.Row="1" Classes="narrowOnly">
+        <StackPanel Spacing="6" Margin="0,0,0,8" IsVisible="{Binding IsSignedIn}">
+            <Grid ColumnDefinitions="*,6,Auto,6,Auto">
+                <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding Characters}" SelectedItem="{Binding SelectedCharacter}"
+                          PlaceholderText="Character">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="prof:CharacterInfo">
+                            <TextBlock Text="{Binding Display}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <ComboBox Grid.Column="2" Width="82" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding Mode}" />
+                <Button x:Name="PhoneMenuButton" Grid.Column="4" Content="•••" MinWidth="44">
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="{Binding AccountName, StringFormat='Signed in as {0}'}" IsEnabled="False" />
+                            <Separator />
+                            <MenuItem Header="Refresh inventory" Command="{Binding RefreshCommand}" />
+                            <MenuItem Header="Best of my gear" Command="{Binding BestOfMyGearCommand}" />
+                            <MenuItem Header="Import build..." Click="OnPhoneImportClicked" />
+                            <MenuItem Header="Save as in-game loadout..." Click="OnPhoneSaveInGameClicked" />
+                            <Separator />
+                            <MenuItem Header="Apply automatically" ToggleType="CheckBox" IsChecked="{Binding AutoApply}" />
+                            <MenuItem Header="Remove this saved build" Command="{Binding RemoveSavedBuildCommand}" />
+                            <Separator />
+                            <MenuItem Header="Sign out" Command="{Binding SignOutCommand}" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+            </Grid>
+            <Grid ColumnDefinitions="*,6,Auto">
+                <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding VisibleSavedBuilds}" SelectedItem="{Binding SelectedSavedBuild}"
+                          IsEnabled="{Binding HasVisibleSavedBuilds}" PlaceholderText="{Binding SavedBuildsPlaceholder}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="builds:SavedBuild">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Column="2" Classes="accent" Content="Optimize now" Command="{Binding OptimizeNowCommand}" />
+            </Grid>
+        </StackPanel>
+        </Panel>
+
+        <Panel Grid.Row="1" Classes="wideOnly">
+        <StackPanel Spacing="8" IsVisible="{Binding IsSignedIn}" Margin="0,0,0,12">
         <!-- Row 1, your character: who, what you're playing, fresh gear, and the one-click option -->
         <WrapPanel Classes="topBar" Orientation="Horizontal">
             <TextBlock Classes="wideOnly" VerticalAlignment="Center" Margin="0,0,8,0" Text="Character" />
@@ -705,11 +802,15 @@
             </WrapPanel>
         </DockPanel>
         </StackPanel>
+        </Panel>
 
-        <!-- Main tabs (on phones, picked with the Section dropdown instead of the tab row) -->
+        <!-- Main tabs. Phones: the section bar at the bottom picks the section, and a row of chips here picks its page. -->
         <DockPanel Grid.Row="2" IsVisible="{Binding IsSignedIn}">
-        <ComboBox x:Name="SectionPicker" DockPanel.Dock="Top" Classes="narrowOnly" HorizontalAlignment="Stretch"
-                  Margin="0,0,0,4" MaxDropDownHeight="600" />
+        <Panel DockPanel.Dock="Top" Classes="narrowOnly">
+            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,6">
+                <StackPanel x:Name="PageChips" Orientation="Horizontal" Spacing="6" />
+            </ScrollViewer>
+        </Panel>
         <TabControl x:Name="MainTabs">
 
             <TabItem Tag="start" Header="START HERE">
@@ -1511,13 +1612,22 @@
 
         <!-- Status bar -->
         <Border Grid.Row="3" Classes="statusLine" VerticalAlignment="Top" Margin="0,4,0,0" IsVisible="{Binding IsSignedIn}" />
-        <Grid Grid.Row="3" ColumnDefinitions="Auto,*" Margin="0,12,0,0" IsVisible="{Binding IsSignedIn}">
+        <Grid Grid.Row="3" Classes="statusRow" ColumnDefinitions="Auto,*" Margin="0,12,0,0" IsVisible="{Binding IsSignedIn}">
             <ProgressBar Grid.Column="0" Width="80" Margin="0,0,10,0" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
-            <TextBlock Grid.Column="1" Text="{Binding Status}" TextWrapping="Wrap" />
+            <!-- Phones: one line; tap it to read the rest -->
+            <TextBlock x:Name="StatusText" Grid.Column="1" Classes="status" Text="{Binding Status}" TextWrapping="Wrap"
+                       Tapped="OnStatusTapped" />
         </Grid>
 
+        <!-- Phones: the five sections, at the bottom within thumb reach (buttons are made in MainView.axaml.cs) -->
+        <Panel Grid.Row="4" Classes="narrowOnly">
+            <Border Classes="sectionBar" IsVisible="{Binding IsSignedIn}">
+                <UniformGrid x:Name="SectionBar" Rows="1" />
+            </Border>
+        </Panel>
+
         <!-- Drag ghost for the Inventory tab (never hit-tested, so drops see what's underneath) -->
-        <Canvas x:Name="DragLayer" Grid.Row="0" Grid.RowSpan="4" IsHitTestVisible="False">
+        <Canvas x:Name="DragLayer" Grid.Row="0" Grid.RowSpan="5" IsHitTestVisible="False">
             <Border x:Name="DragGhost" IsVisible="False" Width="48" Height="48" Opacity="0.8"
                     BorderBrush="White" BorderThickness="1" CornerRadius="4">
                 <Image x:Name="DragGhostImage" />

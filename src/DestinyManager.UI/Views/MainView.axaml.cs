@@ -54,28 +54,33 @@ public partial class MainView : UserControl
             if (MainTabs.SelectedItem is TabItem { Content: TabControl { SelectedItem: TabItem { Tag: "fashion" } } } && Vm is { } fvm)
                 _ = fvm.EnsureFashionLoadedAsync();
         };
-        SectionPicker.SelectionChanged += (_, e) =>
-        {
-            e.Handled = true;
-            if (_syncingSections || SectionPicker.SelectedIndex < 0 || SectionPicker.SelectedIndex >= _pages.Count) return;
-            var (section, sub, page) = _pages[SectionPicker.SelectedIndex];
-            MainTabs.SelectedItem = section;
-            if (sub is not null) sub.SelectedItem = page;
-        };
     }
 
-    /// <summary>Section names for the phone dropdown ("Gear › Inventory").</summary>
+    /// <summary>Short section names for the phones' bottom bar (Your plan adds its step count).</summary>
     static readonly System.Collections.Generic.Dictionary<string, string> SectionNames = new()
     {
-        ["start"] = "Start here",
+        ["start"] = "Start",
         ["guide"] = "Guide",
         ["gear"] = "Gear",
         ["builds"] = "Builds",
-        ["yourplan"] = "Your plan",
+        ["yourplan"] = "Plan",
     };
 
-    /// <summary>Every page the phone dropdown lists: its section, the section's page tabs (if any) and the page.</summary>
-    System.Collections.Generic.List<(TabItem section, TabControl? sub, TabItem page)> _pages = [];
+    /// <summary>Phones: the status line shows one line; tapping it shows the rest (and tapping again folds it).</summary>
+    void OnStatusTapped(object? sender, TappedEventArgs e) => StatusText.Classes.Set("expanded", !StatusText.Classes.Contains("expanded"));
+
+    /// <summary>Phones: ••• › Import build...: the same link box as on desktop, opened under the phone menu.</summary>
+    void OnPhoneImportClicked(object? sender, RoutedEventArgs e) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => ImportMenuButton.Flyout?.ShowAt(PhoneMenuButton));
+
+    /// <summary>Phones: ••• › Save as in-game loadout...: the same box as on desktop, opened under the phone menu.</summary>
+    void OnPhoneSaveInGameClicked(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is not { } vm) return;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            Avalonia.Controls.Primitives.FlyoutBase.GetAttachedFlyout(MoreButton)?.ShowAt(PhoneMenuButton));
+        _ = vm.OpenSaveInGameAsync();
+    }
 
     /// <summary>
     /// Import build ▼ → Import: start the import, then close the link box. (Done here rather than with a
@@ -115,37 +120,48 @@ public partial class MainView : UserControl
     }
 
     /// <summary>
-    /// Phones: one dropdown lists every page ("Gear › Inventory", in the sections' current order) and follows
-    /// the selected one, in place of the section and page tab rows.
+    /// Phones: in place of the section and page tab rows, a bar of the five sections at the bottom (in the
+    /// sections' current order) and a row of chips at the top for the selected section's pages.
     /// </summary>
     void RefreshSections()
     {
         if (!Root.Classes.Contains("narrow")) return;
+        if (_syncingSections) return;
         _syncingSections = true;
         try
         {
-            _pages = [];
-            var labels = new System.Collections.Generic.List<string>();
+            SectionBar.Children.Clear();
             foreach (var section in MainTabs.Items.OfType<TabItem>())
             {
-                var name = SectionNames.TryGetValue(section.Tag as string ?? "", out var known) ? known : section.Header?.ToString() ?? "";
-                if (section.Content is TabControl sub)
+                var tag = section.Tag as string ?? "";
+                var name = SectionNames.TryGetValue(tag, out var known) ? known : section.Header?.ToString() ?? "";
+                // "YOUR PLAN (17)" → "Plan (17)"
+                if (section.Header?.ToString() is { } header && header.IndexOf('(') is >= 0 and var open) name += " " + header[open..];
+                var button = new Button { Content = name.ToUpperInvariant(), Tag = section };
+                button.Classes.Add("sectionTab");
+                button.Classes.Set("selected", ReferenceEquals(section, MainTabs.SelectedItem));
+                button.Click += (_, _) => MainTabs.SelectedItem = section;
+                SectionBar.Children.Add(button);
+            }
+
+            PageChips.Children.Clear();
+            Button? selectedChip = null;
+            if (MainTabs.SelectedItem is TabItem { Content: TabControl sub })
+            {
+                foreach (var page in sub.Items.OfType<TabItem>())
                 {
-                    foreach (var page in sub.Items.OfType<TabItem>())
-                    {
-                        _pages.Add((section, sub, page));
-                        labels.Add($"{name}  ›  {page.Header}");
-                    }
-                }
-                else
-                {
-                    _pages.Add((section, null, section));
-                    labels.Add(name);
+                    var chip = new Button { Content = page.Header?.ToString() ?? "" };
+                    chip.Classes.Add("chip");
+                    var selected = ReferenceEquals(page, sub.SelectedItem);
+                    chip.Classes.Set("selected", selected);
+                    if (selected) selectedChip = chip;
+                    chip.Click += (_, _) => sub.SelectedItem = page;
+                    PageChips.Children.Add(chip);
                 }
             }
-            SectionPicker.ItemsSource = labels;
-            SectionPicker.SelectedIndex = _pages.FindIndex(p => ReferenceEquals(p.section, MainTabs.SelectedItem)
-                && (p.sub is null || ReferenceEquals(p.page, p.sub.SelectedItem)));
+            // Keep the selected page's chip in view when the row is wider than the screen.
+            if (selectedChip is not null)
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => selectedChip.BringIntoView(), Avalonia.Threading.DispatcherPriority.Background);
         }
         finally
         {
