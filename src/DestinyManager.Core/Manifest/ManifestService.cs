@@ -127,7 +127,7 @@ public sealed class ManifestService
             || c.Equals("ship.spawnfx", StringComparison.OrdinalIgnoreCase) || c.Equals("mementos", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Bump whenever the slim filter or fields change, so old caches (and the website copy) are rebuilt.</summary>
-    public const string CacheFormat = "v7";
+    public const string CacheFormat = "v8";
 
     /// <summary>Where the desktop app keeps the item data (and the Guide's quest data).</summary>
     public static string CacheDir => Path.Combine(AppConfig.DataDir, "manifest");
@@ -171,6 +171,11 @@ public sealed class ManifestService
         // The Guide's quests, bounties and weekly milestones go in their own small file (loaded only when the Guide opens).
         progress?.Report("Collecting quest data...");
         var guideData = await Progress.ProgressDataService.BuildAsync(version, items.Values,
+            table => DownloadTableAsync<JsonElement>(api, PathFor(table), ct));
+
+        // Shaders, ornaments and in-game loadout names, colors and icons: also their own file (Fashion, Save in game).
+        progress?.Report("Collecting shaders and ornaments...");
+        var cosmeticData = await Cosmetics.CosmeticDataService.BuildAsync(version, items.Values,
             table => DownloadTableAsync<JsonElement>(api, PathFor(table), ct));
 
         data.Items = items.Values
@@ -217,7 +222,9 @@ public sealed class ManifestService
         Directory.CreateDirectory(Dir);
         foreach (var old in Directory.GetFiles(Dir, "slim-*.json")) File.Delete(old);
         foreach (var old in Directory.GetFiles(Dir, "progress-*.json")) File.Delete(old);
+        foreach (var old in Directory.GetFiles(Dir, "cosmetics-*.json")) File.Delete(old);
         Progress.ProgressDataService.Save(guideData, Path.Combine(Dir, $"progress-{CacheFormat}-{Sanitize(version)}.json"));
+        Cosmetics.CosmeticDataService.Save(cosmeticData, Path.Combine(Dir, $"cosmetics-{CacheFormat}-{Sanitize(version)}.json"));
         await using (var outFs = File.Create(slimPath))
             await JsonSerializer.SerializeAsync(outFs, data, WriteJson, ct);
 

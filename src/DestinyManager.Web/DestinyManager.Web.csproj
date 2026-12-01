@@ -14,6 +14,9 @@
     <RunAOTCompilation>true</RunAOTCompilation>
     <!-- The app reads Bungie's JSON by reflection: keep that working when the download is trimmed. -->
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- English only: leaves out .NET's language and number-format data (about 0.5 MB). Program.cs sets the
+         date and time formats it would otherwise have provided. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
   <ItemGroup>

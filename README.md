@@ -28,7 +28,11 @@ No research needed. It's for people coming back after years away who don't know 
 | **Import any build** | Paste a `dim.gg` link (or a builders.gg page) and the app plans everything needed to equip it. |
 | **Loadout editor** | Build your own loadout from gear you own: subclass, abilities, every gear slot and armor mod. |
 | **Inventory** | DIM-style view of every character and your vault. Drag and drop to move or equip. |
-| **Rolls** | Every weapon graded against the community god-roll list: ★ keep, ↑ use as infusion fuel, ✕ dismantle. |
+| **Rolls** | Every weapon graded against the community god-roll list: ★ keep, ↑ use as infusion fuel, × dismantle. |
+| **Fashion** | A build's shaders and ornaments, applied in one click; what you're wearing now; and your emblems (Gear › Fashion). |
+| **Artifact perks** | Which of a build's artifact perks you already have, and which to pick in game (apps can't pick them). |
+| **Save as in-game loadout** | Saves what you're wearing into one of the game's own loadout slots, with the build's name, icon and color (••• menu). |
+| **Works like an app** | Install the website from your browser's menu (or Add to Home Screen on phones); after the first visit it opens almost instantly. |
 | **Plain-English explanations** | Every pick says *why*, e.g. "Aspects: Feed the Void (7 of 8 popular builds)". |
 
 Meta information is **pulled live** from regularly updated sources, so it doesn't go stale after a balance

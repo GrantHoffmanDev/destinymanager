@@ -17,6 +17,9 @@ public sealed class BuildItem
 }
 
 /// <summary>A goal loadout imported from a DIM share link.</summary>
+/// <summary>Name, icon and color of an in-game loadout (hashes into Bungie's loadout definitions).</summary>
+public sealed record InGameIdentifiers(uint NameHash, uint IconHash, uint ColorHash);
+
 public sealed class BuildPlan
 {
     public required string Name { get; init; }
@@ -42,6 +45,12 @@ public sealed class BuildPlan
 
     /// <summary>The build author's notes (stat advice, artifact picks and so on), if any.</summary>
     public string Notes { get; init; } = "";
+
+    /// <summary>The build's look: shader and ornament per gear slot (DIM's modsByBucket: bucket hash → plugs).</summary>
+    public Dictionary<uint, List<uint>> Fashion { get; init; } = [];
+
+    /// <summary>The in-game loadout name, icon and color the build's author picked (DIM's inGameIdentifiers), if any.</summary>
+    public InGameIdentifiers? InGameIds { get; init; }
 
     public BuildItem? Subclass => Items.FirstOrDefault(i => i.Def?.IsSubclass == true);
     public IEnumerable<BuildItem> Weapons => Items.Where(i => i.Def?.IsWeapon == true);
@@ -183,6 +192,17 @@ public static partial class BuildImporter
 
         var classType = root.TryGetProperty("classType", out var ct) && ct.ValueKind == JsonValueKind.Number ? ct.GetInt32() : 3;
         var name = root.TryGetProperty("name", out var n) ? n.GetString() ?? "Imported build" : "Imported build";
+        var fashion = new Dictionary<uint, List<uint>>();
+        InGameIdentifiers? inGame = null;
+        if (parameters.ValueKind == JsonValueKind.Object)
+        {
+            if (parameters.TryGetProperty("modsByBucket", out var mbb) && mbb.ValueKind == JsonValueKind.Object)
+                foreach (var b in mbb.EnumerateObject())
+                    if (uint.TryParse(b.Name, out var bucket) && b.Value.ValueKind == JsonValueKind.Array)
+                        fashion[bucket] = b.Value.EnumerateArray().Select(x => ReadHash(x)).Where(h => h != 0).ToList();
+            if (parameters.TryGetProperty("inGameIdentifiers", out var igi) && igi.ValueKind == JsonValueKind.Object)
+                inGame = new InGameIdentifiers(ReadHash(igi, "nameHash"), ReadHash(igi, "iconHash"), ReadHash(igi, "colorHash"));
+        }
         var notes = root.TryGetProperty("notes", out var nt) && nt.ValueKind == JsonValueKind.String ? (nt.GetString() ?? "").Trim() : "";
         var noteNames = ArtifactNamesInNotes(notes)
             .Where(name => !artifactPerks.Any(h => manifest.Item(h)?.Name.Equals(name, StringComparison.OrdinalIgnoreCase) == true)).ToList();
@@ -198,6 +218,8 @@ public static partial class BuildImporter
             ArtifactPerks = artifactPerks,
             ArtifactPerkNames = noteNames,
             Notes = notes,
+            Fashion = fashion,
+            InGameIds = inGame,
             RawJson = json,
         };
     }

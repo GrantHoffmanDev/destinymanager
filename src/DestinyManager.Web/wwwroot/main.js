@@ -26,9 +26,10 @@ if (returnedCode) {
 }
 
 // --- Staying signed in ----------------------------------------------------------------------------------
-// Bungie gives websites like this one a sign-in that lasts about an hour, with no way to renew it quietly.
-// So when a saved sign-in has run out, go straight back through Bungie's sign-in page before the app loads:
-// if you're still signed in on bungie.net, Bungie sends you right back here signed in again.
+// The app renews its sign-in quietly for 90 days (through the site's /api/token function). Once that has run
+// out (or on a copy of the site without the function, where sign-ins last about an hour), go straight back
+// through Bungie's sign-in page before the app loads: if you're still signed in on bungie.net, Bungie sends
+// you right back here signed in again.
 const SIGNIN_KEY = "dm:file:tokens.bin"; // where the app keeps its sign-in (see TokenStore)
 const CLIENT_ID = "57186";               // the website's Bungie registration (AppConfig.Web)
 
@@ -103,6 +104,7 @@ globalThis.dmInterop = {
 };
 
 // --- Start the app -------------------------------------------------------------------------------------
+performance.setResourceTimingBufferSize?.(2000); // so the list of loaded app files below is complete
 // "?v=dev" is replaced with the build number when the site is published, so a browser that cached the
 // previous version's startup file can't mix it with the new version's files.
 import { dotnet } from "./_framework/dotnet.js?v=dev";
@@ -130,4 +132,17 @@ const runtime = await dotnet.withDiagnosticTracing(false)
   .withResourceLoader(loadResource)
   .create();
 const config = runtime.getConfig();
+keepAppOnDevice();
 await runtime.runMain(config.mainAssemblyName, []);
+
+// --- Offline copy -----------------------------------------------------------------------------------------
+// sw.js keeps the app's files on this device, so the next visit starts without downloading them again.
+// Once this visit's files have loaded, tell it which ones are current so it can drop older builds' files.
+function keepAppOnDevice() {
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) return; // https, or localhost while testing
+  navigator.serviceWorker.register("sw.js").then(async reg => {
+    await navigator.serviceWorker.ready;
+    const files = performance.getEntriesByType("resource").map(e => e.name).filter(n => n.includes("/_framework/"));
+    (reg.active || navigator.serviceWorker.controller)?.postMessage({ type: "dm-in-use", files });
+  }).catch(() => {}); // the site works the same without it, just with longer loads
+}

@@ -55,13 +55,14 @@ public partial class MainViewModel : ViewModelBase
         try
         {
             _api = new BungieClient(AppConfig.Load(), new TokenStore());
-            // Public sign-ins last about an hour; when one runs out mid-task, reopen the Bungie window.
-            // Bungie remembers you, so it usually closes by itself or needs one click.
+            // When a sign-in can't be renewed quietly (it ran out, or a copy of the site without the sign-in function,
+            // where sign-ins last about an hour), reopen the Bungie window. Bungie remembers you, so it usually closes
+            // by itself or needs one click.
             _api.Reauthorize = async _ =>
             {
                 var state = NewState();
                 Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-                    Status = "Your Bungie sign-in timed out (it lasts about an hour). Renewing it...");
+                    Status = "Your Bungie sign-in ran out. Renewing it...");
                 return await Platform.Current.SignInAsync(_api.BuildAuthorizeUrl(state), state);
             };
             IsSignedIn = _api.IsSignedIn;
@@ -102,7 +103,7 @@ public partial class MainViewModel : ViewModelBase
 
     public string SignInPrivacyNote => IsDesktop
         ? "Your sign-in is stored encrypted on this PC only."
-        : "Your sign-in and settings stay in this browser only. Sign-ins last about an hour; when one runs out, a Bungie window opens and usually signs you straight back in.";
+        : "Your sign-in and settings stay in this browser only. You stay signed in for 90 days; after that, Bungie's page usually signs you straight back in.";
 
     [ObservableProperty] public partial SavedBuild? SelectedSavedBuild { get; set; }
 
@@ -388,6 +389,7 @@ public partial class MainViewModel : ViewModelBase
         if (!_keepBuildOnSwitch) SwitchBuildForCharacter(value);
         Recalculate();
         ShowArtifactPerks();
+        RefreshFashion();
         if (_manifest is not null && _profile is not null) Editor.SetContext(_manifest, _profile, _wishlist, value);
         if (_manifest is not null && _profile is not null && _api is not null && _membership is not null)
             Guide.SetContext(_api, _membership, _manifest, _profile, value);
@@ -454,6 +456,7 @@ public partial class MainViewModel : ViewModelBase
             BuildDetail = "Use Start here or Builds › Recommended, make one in the Loadout editor, or use Import build at the top.";
             BuildUrl = "";
             ShowArtifactPerks();
+            RefreshFashion();
             SelectSavedQuietly(null);
             return;
         }
@@ -636,6 +639,7 @@ public partial class MainViewModel : ViewModelBase
         BuildInventory();
         RefreshDerived();
         ShowArtifactPerks();
+        RefreshFashion();
         Status = _profile.InventoryShared
             ? $"Loaded {_profile.Items.Count} items at {_profile.LoadedAt:t}. " + Summary()
             : "Bungie only shared your equipped gear, not your vault or inventory. The app's Bungie permissions need updating (see Notes).";
@@ -1037,6 +1041,7 @@ public partial class MainViewModel : ViewModelBase
     {
         InventoryColumns.Clear();
         InventoryRows.Clear();
+        EmblemRows.Clear();
         if (_profile is null || _manifest is null) return;
 
         var columns = _profile.Characters
@@ -1047,6 +1052,7 @@ public partial class MainViewModel : ViewModelBase
         foreach (var c in columns.Where(c => c.CharacterId is not null)) InventoryColumns.Add(c); // the vault has its own header
 
         var filter = VaultFilter.Trim();
+        // Emblems are shown under Gear › Fashion; everything else here.
         foreach (var bucket in Buckets.Weapons.Concat(Buckets.Armor).Concat(Buckets.Cosmetics))
         {
             var row = new BucketRow { Name = _manifest.BucketName(bucket) };
@@ -1073,7 +1079,7 @@ public partial class MainViewModel : ViewModelBase
                 if (col.CharacterId is null) row.Vault = cell;
                 else row.Cells.Add(cell);
             }
-            InventoryRows.Add(row);
+            (bucket == Buckets.Emblem ? EmblemRows : InventoryRows).Add(row);
         }
     }
 
@@ -1218,6 +1224,7 @@ public partial class MainViewModel : ViewModelBase
             BuildName = "No build loaded";
             BuildDetail = "Paste a dim.gg share link (or a builders.gg page) above and press Import.";
             ShowArtifactPerks();
+            RefreshFashion();
             Recalculate();
         }
         Status = $"Removed \"{saved.Name}\" from saved builds.";
@@ -1290,6 +1297,7 @@ public partial class MainViewModel : ViewModelBase
         BuildDetail = string.Join("  ·  ", parts.Where(p => !string.IsNullOrEmpty(p)));
 
         ShowArtifactPerks();
+        RefreshFashion();
     }
 
     void ShowResult(OptimizationResult r)

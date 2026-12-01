@@ -4,6 +4,7 @@
 //   <out>/meta-builds/<id>.json    each popular build's DIM loadout
 //   <out>/meta-builds/pvp.json     PvP builds worked out from Bungie's match reports (PvpMetaCollector)
 //   <out>/progress.json            quests, bounties and weekly milestones for the Guide (loaded only when it opens)
+//   <out>/cosmetics.json           shaders, ornaments and in-game loadout names/icons (loaded only for Fashion and Save in game)
 //   <out>/info.json                when this ran and which Bungie data version it used
 //
 // Usage: dotnet run --project tools/DestinyManager.DataMirror -- <out folder> [<previous data folder>]
@@ -15,6 +16,7 @@ using DestinyManager.Core.Bungie;
 using DestinyManager.Core.Config;
 using DestinyManager.Core.Manifest;
 using DestinyManager.Core.Progress;
+using DestinyManager.Core.Cosmetics;
 
 if (args.Length < 1)
 {
@@ -43,12 +45,13 @@ var live = (await api.GetAsync("/Destiny2/Manifest/", auth: false)).GetProperty(
 var version = $"{ManifestService.CacheFormat}:{live}";
 var previousInfo = args.Length > 1 ? Path.Combine(args[1], "info.json") : null;
 var previousManifest = args.Length > 1 ? Path.Combine(args[1], "manifest.json") : null;
-if (previousInfo is not null && File.Exists(previousInfo) && File.Exists(previousManifest) && File.Exists(Path.Combine(args[1], ProgressDataService.FileName))
+if (previousInfo is not null && File.Exists(previousInfo) && File.Exists(previousManifest) && File.Exists(Path.Combine(args[1], ProgressDataService.FileName)) && File.Exists(Path.Combine(args[1], CosmeticDataService.FileName))
     && JsonDocument.Parse(File.ReadAllText(previousInfo)).RootElement.TryGetProperty("manifest", out var pv) && pv.GetString() == version)
 {
     Console.WriteLine($"Item data unchanged ({live}); reusing it.");
     File.Copy(previousManifest!, Path.Combine(outDir, "manifest.json"), overwrite: true);
     File.Copy(Path.Combine(args[1], ProgressDataService.FileName), Path.Combine(outDir, ProgressDataService.FileName), overwrite: true);
+    File.Copy(Path.Combine(args[1], CosmeticDataService.FileName), Path.Combine(outDir, CosmeticDataService.FileName), overwrite: true);
 }
 else
 {
@@ -56,6 +59,7 @@ else
     File.Copy(manifestFile, Path.Combine(outDir, "manifest.json"), overwrite: true);
     // The Guide's quest and weekly data, built in the same download.
     File.Copy(Directory.GetFiles(ManifestService.CacheDir, "progress-*.json").Single(), Path.Combine(outDir, ProgressDataService.FileName), overwrite: true);
+    File.Copy(Directory.GetFiles(ManifestService.CacheDir, "cosmetics-*.json").Single(), Path.Combine(outDir, CosmeticDataService.FileName), overwrite: true);
 }
 
 var saved = await MetaBuildSource.MirrorAllAsync(api.Http, progress);

@@ -325,6 +325,41 @@
     </UserControl.Styles>
 
     <UserControl.DataTemplates>
+        <!-- In-game loadout choices (slot, name, icon, color): the picture if there is one, then the label -->
+        <DataTemplate DataType="vm:InGameChoice" x:DataType="vm:InGameChoice">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Image Width="24" Height="24" local:RemoteImage.Url="{Binding ImageUrl}" IsVisible="{Binding ImageUrl, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding Label}" />
+            </StackPanel>
+        </DataTemplate>
+        <!-- A gear slot's look: the piece, its shader, its ornament -->
+        <DataTemplate DataType="vm:LookRow" x:DataType="vm:LookRow">
+            <Border Classes="card" Margin="0,0,0,6">
+                <Grid ColumnDefinitions="2*,3*,3*">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                        <Image Classes="icon" local:RemoteImage.Url="{Binding ItemIcon}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Classes="dim" Text="{Binding Slot}" />
+                            <TextBlock Text="{Binding ItemName}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <Image Classes="icon" local:RemoteImage.Url="{Binding ShaderIcon}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Classes="dim" Text="Shader" />
+                            <TextBlock Text="{Binding ShaderName}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                        <Image Classes="icon" local:RemoteImage.Url="{Binding OrnamentIcon}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Classes="dim" Text="Ornament" />
+                            <TextBlock Text="{Binding OrnamentName}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
         <DataTemplate DataType="vm:ItemTile" x:DataType="vm:ItemTile">
             <Border Classes="tile" Classes.exotic="{Binding IsExotic}" ToolTip.Tip="{Binding ToolTip}">
                 <Grid>
@@ -535,15 +570,47 @@
                 <Button Classes="accent" Content="Optimize now" Command="{Binding OptimizeNowCommand}"
                         ToolTip.Tip="Applies the current build: reloads your inventory (so new gear and unlocks count), then moves, equips, sets subclass and mods, and locks everything in Your plan" />
                 <!-- Less-used build options -->
-                <Button Content="•••" MinWidth="40" ToolTip.Tip="More build options">
+                <Button x:Name="MoreButton" Content="•••" MinWidth="40" ToolTip.Tip="More build options">
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="Save as in-game loadout..." Click="OnSaveInGameClicked"
+                                      ToolTip.Tip="Save what your character has on into one of the game's own loadout slots" />
+                            <Separator />
                             <MenuItem Header="Apply automatically" ToggleType="CheckBox" IsChecked="{Binding AutoApply}"
                                       ToolTip.Tip="Run the plan automatically whenever a build is imported or the inventory is refreshed" />
                             <Separator />
                             <MenuItem Header="Remove this saved build" Command="{Binding RemoveSavedBuildCommand}" />
                         </MenuFlyout>
                     </Button.Flyout>
+                    <!-- Opened from the menu above (MainView.axaml.cs) -->
+                    <FlyoutBase.AttachedFlyout>
+                        <Flyout Placement="BottomEdgeAlignedRight">
+                            <StackPanel Width="380" Spacing="8">
+                                <TextBlock Classes="h2" Margin="0" Text="SAVE AS AN IN-GAME LOADOUT" />
+                                <TextBlock Classes="dim" TextWrapping="Wrap" Text="{Binding InGameStatus}" />
+                                <TextBlock Classes="dim" Text="Slot" />
+                                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding InGameSlots}" SelectedItem="{Binding SelectedInGameSlot}"
+                                          IsEnabled="{Binding InGameReady}" />
+                                <TextBlock Classes="dim" Text="Name" />
+                                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding InGameNames}" SelectedItem="{Binding SelectedInGameName}"
+                                          IsEnabled="{Binding InGameReady}" MaxDropDownHeight="400" />
+                                <Grid ColumnDefinitions="*,8,*">
+                                    <StackPanel Grid.Column="0" Spacing="4">
+                                        <TextBlock Classes="dim" Text="Icon" />
+                                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding InGameIcons}" SelectedItem="{Binding SelectedInGameIcon}"
+                                                  IsEnabled="{Binding InGameReady}" MaxDropDownHeight="400" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Spacing="4">
+                                        <TextBlock Classes="dim" Text="Color" />
+                                        <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding InGameColors}" SelectedItem="{Binding SelectedInGameColor}"
+                                                  IsEnabled="{Binding InGameReady}" MaxDropDownHeight="400" />
+                                    </StackPanel>
+                                </Grid>
+                                <Button Classes="accent" HorizontalAlignment="Right" Content="Save in game"
+                                        Command="{Binding SaveInGameCommand}" IsEnabled="{Binding InGameReady}" />
+                            </StackPanel>
+                        </Flyout>
+                    </FlyoutBase.AttachedFlyout>
                 </Button>
             </WrapPanel>
         </DockPanel>
@@ -923,6 +990,56 @@
                                                     </StackPanel>
                                                 </Grid>
                                             </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <!-- Shaders, ornaments and emblems: how gear looks, kept apart from the gear itself -->
+                    <TabItem Tag="fashion" Header="Fashion"
+                             ToolTip.Tip="Shaders, ornaments and emblems: put on a build's look, see what you're wearing, swap emblems">
+                        <ScrollViewer>
+                            <StackPanel Margin="0,8,8,8">
+                                <TextBlock Classes="dim" TextWrapping="Wrap" Text="{Binding FashionStatus}"
+                                           IsVisible="{Binding FashionStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                                <StackPanel IsVisible="{Binding HasBuildLook}">
+                                    <TextBlock Classes="h2" Text="{Binding BuildLookTitle}" />
+                                    <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,6"
+                                               Text="The shaders and ornaments the build's author used. Applying them only changes how your gear looks, on the pieces your character has on now. Ones you haven't unlocked are skipped." />
+                                    <ItemsControl ItemsSource="{Binding BuildLook}" />
+                                    <Button Classes="accent" Margin="0,4,0,0" Content="Apply this look" Command="{Binding ApplyLookCommand}" />
+                                </StackPanel>
+
+                                <TextBlock Classes="h2" Text="WHAT YOU'RE WEARING" />
+                                <ItemsControl ItemsSource="{Binding WornLook}" />
+
+                                <TextBlock Classes="h2" Text="EMBLEMS" />
+                                <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,6"
+                                           Text="Drag an emblem onto a character's big slot to equip it, or double-click it to equip it on the selected character." />
+                                <ItemsControl ItemsSource="{Binding EmblemRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:BucketRow">
+                                            <StackPanel Spacing="8">
+                                                <ItemsControl ItemsSource="{Binding Cells}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:BucketCell">
+                                                            <StackPanel Spacing="2" Margin="0,0,8,4">
+                                                                <TextBlock Classes="dim" FontSize="12" Text="{Binding Title}" />
+                                                                <ContentControl Content="{Binding}" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Classes="dim" FontSize="12" Text="Vault" />
+                                                <ContentControl Content="{Binding Vault}" HorizontalContentAlignment="Stretch" />
+                                            </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

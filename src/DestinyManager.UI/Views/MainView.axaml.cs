@@ -50,6 +50,9 @@ public partial class MainView : UserControl
             if (e.Source is TabControl tc && (ReferenceEquals(tc, MainTabs) || tc.Classes.Contains("subTabs"))) RefreshSections();
             // The Guide downloads its quest data the first time it's opened.
             if (MainTabs.SelectedItem is TabItem { Tag: "guide" } && Vm is { } vm) _ = vm.Guide.EnsureLoadedAsync();
+            // So does Gear › Fashion (shaders and ornaments).
+            if (MainTabs.SelectedItem is TabItem { Content: TabControl { SelectedItem: TabItem { Tag: "fashion" } } } && Vm is { } fvm)
+                _ = fvm.EnsureFashionLoadedAsync();
         };
         SectionPicker.SelectionChanged += (_, e) =>
         {
@@ -82,6 +85,14 @@ public partial class MainView : UserControl
     {
         if (DataContext is MainViewModel vm && vm.ImportBuildCommand.CanExecute(null)) vm.ImportBuildCommand.Execute(null);
         ImportMenuButton.Flyout?.Hide();
+    }
+
+    /// <summary>••• → Save as in-game loadout...: open the save box (after the menu closes) and read the character's slots.</summary>
+    void OnSaveInGameClicked(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is not { } vm) return;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => Avalonia.Controls.Primitives.FlyoutBase.ShowAttachedFlyout(MoreButton));
+        _ = vm.OpenSaveInGameAsync();
     }
 
     public const double NarrowWidth = 760;
