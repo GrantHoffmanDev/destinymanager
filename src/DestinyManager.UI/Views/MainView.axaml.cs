@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
@@ -28,6 +29,7 @@ public partial class MainView : UserControl
         AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel);
         AddHandler(PointerCaptureLostEvent, (_, _) => EndDrag(), RoutingStrategies.Tunnel);
         AddHandler(DoubleTappedEvent, OnDoubleTapped, RoutingStrategies.Bubble);
+        AddHandler(TappedEvent, OnTileTapped, RoutingStrategies.Bubble);
 
         InitTabReordering();
 
@@ -245,8 +247,46 @@ public partial class MainView : UserControl
 
     void OnDoubleTapped(object? sender, TappedEventArgs e)
     {
+        // Phones use the tap menu instead (a quick double tap there shouldn't move gear by itself).
+        if (IsPhoneTap(e)) return;
         if (TileFrom(e.Source) is { } tile && Vm is { } vm)
             _ = vm.EquipAsync(tile.Item);
+    }
+
+    bool IsPhoneTap(TappedEventArgs e) => Root.Classes.Contains("narrow") || e.Pointer?.Type == PointerType.Touch;
+
+    /// <summary>
+    /// Phones (and touch screens): tapping an item opens its menu: details (what the desktop tooltip shows),
+    /// then Equip / Move / Vault / Lock, since dragging by finger is awkward and phones have no hover.
+    /// </summary>
+    void OnTileTapped(object? sender, TappedEventArgs e)
+    {
+        if (!IsPhoneTap(e) || Vm is not { } vm) return;
+        for (var v = e.Source as Visual; v is not null; v = v.GetVisualParent())
+        {
+            if (v is not Border { DataContext: ItemTile tile } border || !border.Classes.Contains("tile")) continue;
+            e.Handled = true;
+            var width = Math.Max(240, Math.Min(320, Bounds.Width - 56));
+            var panel = new StackPanel { Spacing = 6, Width = width };
+            var flyout = new Flyout { Content = panel, Placement = PlacementMode.Bottom };
+            panel.Children.Add(new TextBlock { Text = tile.Item.Name, FontWeight = Avalonia.Media.FontWeight.SemiBold, FontSize = 16, TextWrapping = Avalonia.Media.TextWrapping.Wrap });
+            var details = new TextBlock { Text = MainViewModel.ItemDetails(tile), FontSize = 13, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) };
+            details.Classes.Add("dim");
+            panel.Children.Add(details);
+            foreach (var choice in vm.ItemChoices(tile.Item))
+            {
+                var button = new Button { Content = choice.Label, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, MinHeight = 44, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
+                if (choice.Primary) button.Classes.Add("accent");
+                button.Click += (_, _) =>
+                {
+                    flyout.Hide();
+                    _ = choice.Run();
+                };
+                panel.Children.Add(button);
+            }
+            flyout.ShowAt(border);
+            return;
+        }
     }
 
     void EndDrag()

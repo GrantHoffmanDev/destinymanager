@@ -9,6 +9,7 @@ public enum ActionKind
     Equip,
     InsertPlug,
     Lock,
+    Unlock,
 }
 
 public enum ActionStatus

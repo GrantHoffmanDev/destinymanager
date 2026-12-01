@@ -105,10 +105,11 @@ public sealed class ActionExecutor(BungieClient api, DestinyMembership membershi
             }
 
             case ActionKind.Lock:
+            case ActionKind.Unlock:
             {
                 var r = await api.PostActionAsync("/Destiny2/Actions/Items/SetLockState/", new
                 {
-                    state = true,
+                    state = a.Kind == ActionKind.Lock,
                     itemId = a.Item!.InstanceId,
                     characterId = a.CharacterId,
                     membershipType = type,

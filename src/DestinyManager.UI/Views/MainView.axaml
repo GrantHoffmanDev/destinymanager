@@ -293,6 +293,21 @@
         <Style Selector="Grid#Root.narrow :is(Panel).wideOnly">
             <Setter Property="IsVisible" Value="False" />
         </Style>
+        <!-- Phones: everything you tap is at least 40 px tall (guidelines suggest 44; 40 keeps rows compact) -->
+        <Style Selector="Grid#Root.narrow Button">
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid#Root.narrow ComboBox">
+            <Setter Property="MinHeight" Value="40" />
+        </Style>
+        <Style Selector="Grid#Root.narrow TextBox">
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid#Root.narrow CheckBox">
+            <Setter Property="MinHeight" Value="40" />
+        </Style>
         <!-- Phones: section bar at the bottom, page chips at the top, one-line status -->
         <Style Selector="Border.sectionBar">
             <Setter Property="Margin" Value="-8,8,-8,-8" />
@@ -318,7 +333,8 @@
             <Setter Property="Foreground" Value="#E2B85A" />
         </Style>
         <Style Selector="Button.chip">
-            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Padding" Value="12,6" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Background" Value="#26FFFFFF" />
@@ -675,12 +691,48 @@
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
                             <MenuItem Header="{Binding AccountName, StringFormat='Signed in as {0}'}" IsEnabled="False" />
                             <Separator />
-                            <MenuItem Header="Refresh inventory" Command="{Binding RefreshCommand}" />
-                            <MenuItem Header="Best of my gear" Command="{Binding BestOfMyGearCommand}" />
-                            <MenuItem Header="Import build..." Click="OnPhoneImportClicked" />
-                            <MenuItem Header="Save as in-game loadout..." Click="OnPhoneSaveInGameClicked" />
+                            <!-- Phones have no hover, so each item says in a second line what it does -->
+                            <MenuItem Command="{Binding RefreshCommand}">
+                                <MenuItem.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="Refresh inventory" />
+                                        <TextBlock FontSize="12" Opacity="0.65" Text="Reload your gear from Bungie" />
+                                    </StackPanel>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem Command="{Binding BestOfMyGearCommand}">
+                                <MenuItem.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="Best of my gear" />
+                                        <TextBlock FontSize="12" Opacity="0.65" Text="Pick and equip your strongest loadout now" />
+                                    </StackPanel>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem Click="OnPhoneImportClicked">
+                                <MenuItem.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="Import build..." />
+                                        <TextBlock FontSize="12" Opacity="0.65" Text="From a DIM, dim.gg or builders.gg link" />
+                                    </StackPanel>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem Click="OnPhoneSaveInGameClicked">
+                                <MenuItem.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="Save as in-game loadout..." />
+                                        <TextBlock FontSize="12" Opacity="0.65" Text="Into one of the game's own loadout slots" />
+                                    </StackPanel>
+                                </MenuItem.Header>
+                            </MenuItem>
                             <Separator />
-                            <MenuItem Header="Apply automatically" ToggleType="CheckBox" IsChecked="{Binding AutoApply}" />
+                            <MenuItem ToggleType="CheckBox" IsChecked="{Binding AutoApply}">
+                                <MenuItem.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="Apply automatically" />
+                                        <TextBlock FontSize="12" Opacity="0.65" Text="Run the plan after an import or refresh" />
+                                    </StackPanel>
+                                </MenuItem.Header>
+                            </MenuItem>
                             <MenuItem Header="Remove this saved build" Command="{Binding RemoveSavedBuildCommand}" />
                             <Separator />
                             <MenuItem Header="Sign out" Command="{Binding SignOutCommand}" />
@@ -1027,7 +1079,7 @@
                                 <TextBlock Grid.Column="1" Classes="dim wideOnly" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
                                            Text="Drag gear onto a character or the vault to move it. Drop it on a character's big slot to equip it. Double-click to equip on the selected character." />
                                 <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Classes="dim narrowOnly" Margin="0,6,0,0" TextWrapping="Wrap"
-                                           Text="Showing the selected character and the vault. Double-tap an item to equip it." />
+                                           Text="Showing the selected character and the vault. Tap an item to see it and equip, move or lock it." />
                             </Grid>
                             <!-- Characters get fixed-width columns; the vault fills the rest, so nothing runs off screen.
                                  On phones the columns are narrower and the whole grid scrolls sideways. -->
@@ -1218,8 +1270,10 @@
                                 <ItemsControl ItemsSource="{Binding WornLook}" />
 
                                 <TextBlock Classes="h2" Text="EMBLEMS" />
-                                <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,6"
+                                <TextBlock Classes="dim wideOnly" TextWrapping="Wrap" Margin="0,0,0,6"
                                            Text="Drag an emblem onto a character's big slot to equip it, or double-click it to equip it on the selected character." />
+                                <TextBlock Classes="dim narrowOnly" TextWrapping="Wrap" Margin="0,0,0,6"
+                                           Text="Tap an emblem to equip or move it." />
                                 <ItemsControl ItemsSource="{Binding EmblemRows}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:BucketRow">
