@@ -37,31 +37,41 @@ public partial class MainViewModel
             return;
         }
         HasArtifactPerks = true;
+        var rows = ArtifactRowsFor(_build, SelectedCharacter, out var summary);
+        foreach (var r in rows) ArtifactPerks.Add(r);
+        ArtifactSummary = summary;
+    }
+
+    /// <summary>A build's artifact perks, marked against this character's artifact (used by Active build and the build preview).</summary>
+    List<ArtifactRow> ArtifactRowsFor(BuildPlan build, CharacterInfo? ch, out string summary)
+    {
+        summary = "";
+        if (_manifest is null || build.ArtifactPerks.Count + build.ArtifactPerkNames.Count == 0) return [];
 
         if (_artifacts is null) _ = LoadArtifactsAsync();
-        var mine = SelectedCharacter is { } ch && _artifacts?.TryGetValue(ch.Id, out var a) == true ? a : null;
+        var mine = ch is not null && _artifacts?.TryGetValue(ch.Id, out var a) == true ? a : null;
         // This season's perks, by name (a perk's hash changes from season to season; its name usually doesn't).
         var season = mine?.Perks.Select(p => (Def: _manifest.Item(p.Hash), p.Active)).Where(p => p.Def is not null).ToList();
 
         var rows = new List<ArtifactRow>();
-        foreach (var hash in _build.ArtifactPerks)
+        foreach (var hash in build.ArtifactPerks)
             if (_manifest.Item(hash) is { } def) rows.Add(Row(def.Name, def, season));
-        foreach (var written in _build.ArtifactPerkNames)
+        foreach (var written in build.ArtifactPerkNames)
         {
             var def = season?.FirstOrDefault(p => BuildImporter.SameArtifactPerk(written, p.Def!.Name)).Def
                       ?? _manifest.ArtifactPerkDefs().FirstOrDefault(d => BuildImporter.SameArtifactPerk(written, d.Name));
             rows.Add(Row(def?.Name ?? written, def, season));
         }
-        foreach (var r in rows.DistinctBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
-                     .OrderBy(r => r.Active ? 1 : r.Status.StartsWith("Pick", StringComparison.Ordinal) ? 0 : 2))
-            ArtifactPerks.Add(r);
+        rows = rows.DistinctBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(r => r.Active ? 1 : r.Status.StartsWith("Pick", StringComparison.Ordinal) ? 0 : 2)
+            .ToList();
 
-        var fromNotes = _build.ArtifactPerks.Count == 0 ? " The build lists them in its notes." : "";
-        var who = SelectedCharacter?.ClassName ?? "character";
-        ArtifactSummary = mine is null
+        var fromNotes = build.ArtifactPerks.Count == 0 ? " The build lists them in its notes." : "";
+        summary = mine is null
             ? "Bungie doesn't let apps pick artifact perks, so choose these in game (Director › Seasonal Artifact)." + fromNotes
             : $"Bungie doesn't let apps pick artifact perks, so choose these in game (Director › Seasonal Artifact). " +
-              $"Your {who} has {ArtifactPerks.Count(r => r.Active)} of them active ({mine.PointsUsed} artifact points spent)." + fromNotes;
+              $"Your {ch!.ClassName} has {rows.Count(r => r.Active)} of them active ({mine.PointsUsed} artifact points spent)." + fromNotes;
+        return rows;
     }
 
     static ArtifactRow Row(string name, ItemDef? def, List<(ItemDef? Def, bool Active)>? season)
@@ -93,5 +103,6 @@ public partial class MainViewModel
             _loadingArtifacts = false;
         }
         ShowArtifactPerks();
+        if (IsPreviewOpen) RefreshPreview();
     }
 }

@@ -332,6 +332,50 @@
                 <TextBlock VerticalAlignment="Center" Text="{Binding Label}" />
             </StackPanel>
         </DataTemplate>
+        <!-- A build's gear slot: what it wants, and what you'd use (Active build and the build preview) -->
+        <DataTemplate DataType="vm:SlotRow" x:DataType="vm:SlotRow">
+            <Border Classes="card">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                    <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
+                    <StackPanel Grid.Column="1" Classes="slotName" VerticalAlignment="Center">
+                        <TextBlock Classes="dim" Text="{Binding Slot}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Marker}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                        <TextBlock FontWeight="SemiBold" Text="{Binding Wanted}" TextWrapping="Wrap" />
+                        <TextBlock Classes="dim" Text="{Binding Have, StringFormat='Using: {0}'}" TextWrapping="Wrap" />
+                        <!-- Phones: the status goes here instead of in its own column -->
+                        <TextBlock Classes="narrowOnly" Text="{Binding Status}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="3" Classes="wideOnly" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Status}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <!-- A subclass ability, aspect or fragment -->
+        <DataTemplate DataType="vm:SubclassRow" x:DataType="vm:SubclassRow">
+            <Border Classes="card" Margin="0,0,6,6" Width="260">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Classes="dim" Text="{Binding Group}" />
+                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                        <TextBlock Foreground="OrangeRed" Text="{Binding Marker}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <!-- An artifact perk and whether the character has it -->
+        <DataTemplate DataType="vm:ArtifactRow" x:DataType="vm:ArtifactRow">
+            <Border Classes="card" Margin="0,0,6,6" Width="260">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                        <TextBlock Classes="dim" FontSize="12" Text="{Binding Status}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
         <!-- A gear slot's look: the piece, its shader, its ornament -->
         <DataTemplate DataType="vm:LookRow" x:DataType="vm:LookRow">
             <Border Classes="card" Margin="0,0,0,6">
@@ -1076,9 +1120,10 @@
                                                                 ToolTip.Tip="Make this your active build. Your plan then shows the steps to set it up."
                                                                 Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).UseRecommendationCommand}"
                                                                 CommandParameter="{Binding}" />
-                                                        <Button HorizontalAlignment="Stretch" Content="View in DIM"
-                                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenLinkCommand}"
-                                                                CommandParameter="{Binding DimUrl}" />
+                                                        <Button HorizontalAlignment="Stretch" Content="View build"
+                                                                ToolTip.Tip="See the whole build (gear, subclass, mods, artifact perks, notes) without making it your active build"
+                                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PreviewBuildCommand}"
+                                                                CommandParameter="{Binding}" />
                                                     </StackPanel>
                                                     <StackPanel Spacing="3">
                                                         <TextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
@@ -1094,6 +1139,95 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </ScrollViewer>
+
+                            <!-- View build: a sheet over the list with the whole build, checked against your gear (nothing changes) -->
+                            <Border Grid.Row="0" Grid.RowSpan="3" Background="#E6070A12" IsVisible="{Binding IsPreviewOpen}">
+                                <Border Classes="card" Margin="0,8,0,0" Padding="16" Background="#0D1320" BorderBrush="#E2B85A" BorderThickness="1">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8" Spacing="8">
+                                            <DockPanel>
+                                                <Image DockPanel.Dock="Left" Classes="icon" Width="56" Height="56" Margin="0,0,12,0" VerticalAlignment="Top"
+                                                       local:RemoteImage.Url="{Binding PreviewRow.IconUrl}" />
+                                                <StackPanel Spacing="2">
+                                                    <TextBlock Classes="h1" Text="{Binding PreviewRow.Title}" TextWrapping="Wrap" />
+                                                    <TextBlock Classes="dim" Text="{Binding PreviewRow.Subtitle}" TextWrapping="Wrap" />
+                                                    <TextBlock FontWeight="SemiBold" Text="{Binding PreviewRow.FitText}" />
+                                                    <TextBlock Classes="dim" Text="{Binding PreviewCheckedAgainst}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                            <WrapPanel Orientation="Horizontal">
+                                                <Button Classes="accent" Margin="0,0,6,6" Content="Use this build" Command="{Binding UsePreviewedBuildCommand}"
+                                                        ToolTip.Tip="Make this your active build. Your plan then shows the steps to set it up." />
+                                                <Button Margin="0,0,6,6" Content="View in DIM" Command="{Binding OpenLinkCommand}" CommandParameter="{Binding PreviewRow.DimUrl}" />
+                                                <Button Margin="0,0,0,6" Content="Close" Command="{Binding ClosePreviewCommand}" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                        <ScrollViewer>
+                                            <StackPanel Margin="0,0,8,0">
+                                                <Border Classes="card" IsVisible="{Binding HasPreviewNotes}">
+                                                    <StackPanel Spacing="4">
+                                                        <TextBlock FontWeight="SemiBold" Text="Build notes (from the build's author)" />
+                                                        <SelectableTextBlock TextWrapping="Wrap" Text="{Binding PreviewNotes}" />
+                                                    </StackPanel>
+                                                </Border>
+
+                                                <TextBlock Classes="h2" Text="GEAR" />
+                                                <ItemsControl ItemsSource="{Binding PreviewSlots}" />
+
+                                                <StackPanel IsVisible="{Binding HasPreviewMissing}">
+                                                    <TextBlock Classes="h2" Text="MISSING, AND WHERE TO GET IT" />
+                                                    <ItemsControl ItemsSource="{Binding PreviewMissing}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="opt:FarmEntry">
+                                                                <Border Classes="card">
+                                                                    <Grid ColumnDefinitions="Auto,*">
+                                                                        <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
+                                                                        <StackPanel Grid.Column="1" Spacing="2">
+                                                                            <TextBlock FontWeight="SemiBold" Text="{Binding Item}" TextWrapping="Wrap" />
+                                                                            <TextBlock Classes="dim" Text="{Binding Reason}" TextWrapping="Wrap" />
+                                                                            <TextBlock Text="{Binding Where}" TextWrapping="Wrap" />
+                                                                        </StackPanel>
+                                                                    </Grid>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+
+                                                <TextBlock Classes="h2" Text="SUBCLASS: ABILITIES, ASPECTS AND FRAGMENTS" />
+                                                <ItemsControl ItemsSource="{Binding PreviewSubclass}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                </ItemsControl>
+
+                                                <StackPanel IsVisible="{Binding HasPreviewArtifact}">
+                                                    <TextBlock Classes="h2" Text="ARTIFACT PERKS (PICK THESE IN GAME)" />
+                                                    <TextBlock Classes="dim" Margin="0,0,0,6" TextWrapping="Wrap" Text="{Binding PreviewArtifactSummary}" />
+                                                    <ItemsControl ItemsSource="{Binding PreviewArtifact}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <WrapPanel />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                    </ItemsControl>
+                                                </StackPanel>
+
+                                                <TextBlock Classes="h2" Text="ARMOR MODS" />
+                                                <ItemsControl ItemsSource="{Binding PreviewMods}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="x:String">
+                                                            <TextBlock Margin="0,2" Text="{Binding}" TextWrapping="Wrap" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                    </DockPanel>
+                                </Border>
+                            </Border>
                         </Grid>
                     </TabItem>
                     <TabItem Tag="loadout" Header="Active build">
@@ -1123,27 +1257,9 @@
                                 </Border>
 
                                 <TextBlock Classes="h2" Text="GEAR" />
-                                <ItemsControl ItemsSource="{Binding Slots}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:SlotRow">
-                                            <Border Classes="card">
-                                                <Grid ColumnDefinitions="Auto,Auto,*,Auto">
-                                                    <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
-                                                    <StackPanel Grid.Column="1" Classes="slotName" VerticalAlignment="Center">
-                                                        <TextBlock Classes="dim" Text="{Binding Slot}" TextWrapping="Wrap" />
-                                                        <TextBlock Text="{Binding Marker}" TextWrapping="Wrap" />
-                                                    </StackPanel>
-                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                                        <TextBlock FontWeight="SemiBold" Text="{Binding Wanted}" TextWrapping="Wrap" />
-                                                        <TextBlock Classes="dim" Text="{Binding Have, StringFormat='Using: {0}'}" TextWrapping="Wrap" />
-                                                    </StackPanel>
-                                                    <TextBlock Grid.Column="3" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Status}" />
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-        
+                                <!-- Cards drawn by the shared templates at the top (also used by the build preview) -->
+                                <ItemsControl ItemsSource="{Binding Slots}" />
+
                                 <TextBlock Classes="h2" Text="SUBCLASS: ABILITIES, ASPECTS AND FRAGMENTS" />
                                 <ItemsControl ItemsSource="{Binding SubclassChoices}">
                                     <ItemsControl.ItemsPanel>
@@ -1151,22 +1267,8 @@
                                             <WrapPanel />
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:SubclassRow">
-                                            <Border Classes="card" Margin="0,0,6,6" Width="260">
-                                                <Grid ColumnDefinitions="Auto,*">
-                                                    <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
-                                                    <StackPanel Grid.Column="1">
-                                                        <TextBlock Classes="dim" Text="{Binding Group}" />
-                                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-                                                        <TextBlock Foreground="OrangeRed" Text="{Binding Marker}" />
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-        
+
                                 <TextBlock Classes="h2" Text="ARTIFACT PERKS (PICK THESE IN GAME)" IsVisible="{Binding HasArtifactPerks}" />
                                 <TextBlock Classes="dim" Margin="0,0,0,6" TextWrapping="Wrap" Text="{Binding ArtifactSummary}" IsVisible="{Binding HasArtifactPerks}" />
                                 <ItemsControl ItemsSource="{Binding ArtifactPerks}" IsVisible="{Binding HasArtifactPerks}">
@@ -1175,19 +1277,6 @@
                                             <WrapPanel />
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:ArtifactRow">
-                                            <Border Classes="card" Margin="0,0,6,6" Width="260">
-                                                <Grid ColumnDefinitions="Auto,*">
-                                                    <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
-                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-                                                        <TextBlock Classes="dim" FontSize="12" Text="{Binding Status}" TextWrapping="Wrap" />
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
                                 </ItemsControl>
         
                                 <TextBlock Classes="h2" Text="ARMOR MODS" />
