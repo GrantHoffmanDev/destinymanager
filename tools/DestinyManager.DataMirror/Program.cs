@@ -66,7 +66,24 @@ else
     File.Copy(Directory.GetFiles(ManifestService.CacheDir, "vendors-*.json").Single(), Path.Combine(outDir, VendorDataService.FileName), overwrite: true);
 }
 
-var saved = await MetaBuildSource.MirrorAllAsync(api.Http, progress);
+// builders.gg sometimes times out or is down. Rather than failing the whole deploy, keep the popular builds from the
+// last run (the live site's copy), so the site still updates and still has builds; the next run tries again.
+int saved;
+var buildsNote = "fresh";
+try
+{
+    saved = await MetaBuildSource.MirrorAllAsync(api.Http, progress);
+}
+catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+{
+    var previousList = args.Length > 1 ? Path.Combine(args[1], "meta-builds", "popular.json") : null;
+    var workList = Path.Combine(workBuilds, "popular.json");
+    if (previousList is not null && File.Exists(previousList)) File.Copy(previousList, workList, overwrite: true);
+    if (!File.Exists(workList)) throw; // nothing to fall back on
+    saved = 0;
+    buildsNote = "kept last run's builds (builders.gg failed: " + ex.Message + ")";
+    Console.WriteLine("Popular builds: " + buildsNote);
+}
 var listings = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(Path.Combine(workBuilds, "popular.json")));
 var wanted = listings.GetProperty("Listings").EnumerateArray().Select(l => l.GetProperty("ShareId").GetString() + ".json").ToHashSet();
 wanted.Add("popular.json");
@@ -140,6 +157,7 @@ File.WriteAllText(Path.Combine(outDir, "info.json"), JsonSerializer.Serialize(ne
     manifest = version,
     popularBuilds = wanted.Count - 1,
     loadoutsSaved = saved,
+    popularBuildsSource = buildsNote,
     pvp = pvpSummary,
 }));
 Console.WriteLine($"Done: manifest {version}, {saved} build loadouts, PvP: {pvpSummary}.");
