@@ -55,6 +55,17 @@ public static class Glossary
         new("Champions", "Tough enemies that need a matching mod or ability to stun: Barrier (shield), Overload (fast regen) or Unstoppable (charging).", "Activities"),
         new("Weekly reset", "Every Tuesday most weekly rewards and challenges start over.", "Activities"),
         new("Fireteam", "Your group of players.", "Activities"),
+        new("Guardian Rank", "A rank that shows how much of the game you've learned and done. Each rank lists objectives; finish them to rank up. The higher ranks start over each season.", "Activities"),
+        new("Lost Sector", "A short hidden dungeon on a destination, marked on the map with an upside-down triangle. Good solo; harder versions can drop exotic armor.", "Activities"),
+        new("Public event", "A timed activity that pops up on a destination; anyone nearby can join. Look for the timer icon on your map.", "Activities"),
+        new("Patrol", "Free roaming on a destination: pick up small tasks and join public events along the way.", "Activities"),
+        new("Modifier", "An optional setting that changes an activity (tougher enemies, bonus effects, loadout limits). Turn them on in the Portal when you pick an activity; some need Expert difficulty or higher.", "Activities"),
+        new("Ops", "The Portal's activity lists (solo, fireteam, pinnacle and Crucible ops). Pick one, choose a difficulty and any modifiers, then launch.", "Activities"),
+        new("Portal","The menu where you launch most activities: solo, fireteam and pinnacle activities and the Crucible.", "Activities"),
+        new("Commendations", "Thumbs-ups players give each other after an activity. Some ranks ask you to give or receive a few.", "Activities"),
+        new("Triumphs", "The game's list of achievements (in your menu). Guardian Rank objectives are triumphs too.", "Activities"),
+        new("Collections", "A record of every item you've earned. Many can be pulled again from there for a small cost.", "Activities"),
+        new("Title", "A title shown under your name, earned by completing a set of triumphs called a seal.", "Activities"),
 
         // This app
         new("PvE / PvP", "PvE = playing against the game (missions, strikes, raids). PvP = playing against other players (Crucible).", "This app"),

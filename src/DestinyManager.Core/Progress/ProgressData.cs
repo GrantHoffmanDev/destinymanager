@@ -19,6 +19,9 @@ public sealed class ProgressData
 
     /// <summary>Names of the activities weekly milestones point at (e.g. "Last Wish: Standard").</summary>
     public Dictionary<uint, string> ActivityNames { get; set; } = [];
+
+    /// <summary>Guardian Ranks and the objectives each asks for.</summary>
+    public List<GuardianRankDef> GuardianRanks { get; set; } = [];
 }
 
 /// <summary>A quest step, quest or bounty.</summary>
@@ -129,7 +132,9 @@ public static class ProgressDataService
             })
             .ToList();
 
+        var guardianRanks = await GuardianRankService.BuildAsync(table);
         var wantedObjectives = pursuits.SelectMany(p => p.ObjectiveHashes ?? []).ToHashSet();
+        wantedObjectives.UnionWith(guardianRanks.SelectMany(r => r.Groups).SelectMany(g => g.Records).SelectMany(r => r.ObjectiveHashes));
         var objectives = new List<ObjectiveDef>();
         foreach (var (key, o) in await table("DestinyObjectiveDefinition"))
         {
@@ -173,7 +178,7 @@ public static class ProgressDataService
             if (uint.TryParse(key, out var hash) && activityHashes.Contains(hash))
                 activityNames[hash] = Str(a.GetProperty("displayProperties"), "name");
 
-        return new ProgressData { Version = version, Pursuits = pursuits, Objectives = objectives, Milestones = milestones, ActivityNames = activityNames };
+        return new ProgressData { Version = version, Pursuits = pursuits, Objectives = objectives, Milestones = milestones, ActivityNames = activityNames, GuardianRanks = guardianRanks };
     }
 
     /// <summary>Bungie's quest categories, without the long prefixes ("item.quest.campaign" → "campaign").</summary>

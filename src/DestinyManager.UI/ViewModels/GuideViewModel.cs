@@ -119,6 +119,15 @@ public sealed partial class GuideViewModel : ViewModelBase
             _snapshot = await ProgressService.LoadAsync(_api, _membership, _defs);
             Status = $"Updated {_snapshot.LoadedAt:t}. Press Refresh after you play to see new progress.";
             ShowProgress();
+            try
+            {
+                _ranks = await GuardianRankService.LoadAsync(_api, _membership, _character?.Id, _defs);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                RankSummary = "Couldn't load your Guardian Rank: " + ex.Message;
+            }
+            ShowRanks();
         }
         catch (Exception ex)
         {

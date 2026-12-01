@@ -21,6 +21,7 @@ No research needed. It's for people coming back after years away who don't know 
 | **Guide: Play next** | Your live quests, in the order a new or returning player should take them (Bungie's own categories: the basics, getting started, campaigns, exotic quests...), with your next step on top. |
 | **Guide: Power** | Your Power explained, and higher-Power gear you already own that would raise it. |
 | **Guide: This week** | Weekly activities and rewards, the reset countdown and quests about to expire. Raids are listed apart as "for later". |
+| **Guide: Guardian Rank** | Your rank, what it takes to reach the next one (each objective with your progress and Bungie's own instructions), every rank's objectives, and the Destiny words in them explained. |
 | **Words explained** | Destiny terms in plain English, searchable (Start here › Words explained). |
 | **Best of my gear** | Re-picks and equips the strongest loadout from everything you own, any time you click it. Low-level meta or god-roll gear is included, with infusion tips. |
 | **Recommended builds** | This season's most popular builds (from builders.gg), ranked by how much of each you already own. |
@@ -30,6 +31,7 @@ No research needed. It's for people coming back after years away who don't know 
 | **Inventory** | DIM-style view of every character and your vault. Drag and drop to move or equip. |
 | **Rolls** | Every weapon graded against the community god-roll list: ★ keep, ↑ use as infusion fuel, × dismantle. |
 | **Fashion** | Tap any piece's shader or ornament to pick from the ones you've unlocked (ornament previews, one shader on all armor or weapons in a tap); changes wait until you press Apply. Save looks, attach one to a build so Optimize puts it on, start from a build's own look, and swap emblems (Gear › Fashion). |
+| **Vendors** | What every vendor has for your character right now, live: prices (red when you're short), collected checkmarks, filters for "not collected yet" and "I can afford it", a "Worth buying this week" list (good weapon rolls, exotics you don't have, better-stat exotic armor) and where Xûr is, or when he's back. Buying has to be done in game: Bungie doesn't let apps buy (Gear › Vendors). |
 | **Artifact perks** | Which of a build's artifact perks you already have, and which to pick in game (apps can't pick them). |
 | **Save as in-game loadout** | Saves what you're wearing into one of the game's own loadout slots, with the build's name, icon and color (••• menu). |
 | **Works like an app** | Install the website from your browser's menu (or Add to Home Screen on phones); after the first visit it opens almost instantly. |

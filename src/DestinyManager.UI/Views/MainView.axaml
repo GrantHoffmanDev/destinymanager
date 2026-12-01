@@ -118,6 +118,31 @@
             <Setter Property="Margin" Value="0" />
             <Setter Property="Padding" Value="10" />
         </Style>
+        <!-- Gear › Vendors -->
+        <Style Selector="Button.vendorTile">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="2,4" />
+            <Setter Property="Margin" Value="0,0,2,2" />
+        </Style>
+        <Style Selector="Button.vendorTile:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#24E2B85A" />
+        </Style>
+        <Style Selector="TextBlock.cost">
+            <Setter Property="Foreground" Value="#C8CDD8" />
+        </Style>
+        <Style Selector="TextBlock.cost.short">
+            <Setter Property="Foreground" Value="#F0656A" />
+        </Style>
+        <Style Selector="TextBlock.warn">
+            <Setter Property="Foreground" Value="#F0656A" />
+        </Style>
+        <Style Selector="ListBox.vendorNav ListBoxItem">
+            <Setter Property="Padding" Value="6,4" />
+        </Style>
+        <Style Selector="Grid#Root.narrow Button.vendorTile">
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
         <Style Selector="Border.badge">
             <Setter Property="Background" Value="#40E2B85A" />
             <Setter Property="Padding" Value="6,1" />
@@ -727,6 +752,30 @@
                 <TextBlock VerticalAlignment="Center" Text="{Binding Label}" />
             </StackPanel>
         </DataTemplate>
+        <!-- Gear › Vendors: one thing a vendor sells (icon, price, collected check, gold dot = worth buying) -->
+        <DataTemplate DataType="vm:VendorTile" x:DataType="vm:VendorTile">
+            <Button Classes="vendorTile" ToolTip.Tip="{Binding Tip}"
+                    Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenVendorTileCommand}" CommandParameter="{Binding}">
+                <StackPanel Width="60" Spacing="2" Opacity="{Binding TileOpacity}">
+                    <Panel Width="52" Height="52" HorizontalAlignment="Center">
+                        <Image local:RemoteImage.Url="{Binding IconUrl}" />
+                        <Border Background="#E2B85A" HorizontalAlignment="Right" VerticalAlignment="Top" Width="11" Height="11"
+                                CornerRadius="6" Margin="0,2,2,0" IsVisible="{Binding IsWorth}" />
+                        <Border Background="#2E9E5B" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="16" Height="16"
+                                CornerRadius="8" Margin="0,0,1,1" IsVisible="{Binding Owned}">
+                            <TextBlock Text="✓" FontSize="11" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border Background="#CC000000" HorizontalAlignment="Left" VerticalAlignment="Bottom" Padding="3,0" IsVisible="{Binding HasQuantity}">
+                            <TextBlock FontSize="10" Foreground="White" Text="{Binding QuantityText}" />
+                        </Border>
+                    </Panel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="2">
+                        <Image Width="13" Height="13" IsVisible="{Binding HasCostIcon}" local:RemoteImage.Url="{Binding CostIcon}" />
+                        <TextBlock Classes="cost" Classes.short="{Binding CostShort}" FontSize="11" Text="{Binding CostText}" />
+                    </StackPanel>
+                </StackPanel>
+            </Button>
+        </DataTemplate>
     </UserControl.DataTemplates>
 
     <!-- Rows: top bar, build bar, pages, status line, and (phones only) the section bar at the bottom -->
@@ -1192,6 +1241,83 @@
                             </ScrollViewer>
                         </DockPanel>
                     </TabItem>
+
+                    <!-- Guardian Rank: your rank, each rank's objectives with your progress, and the Destiny words in them explained -->
+                    <TabItem Tag="rank" Header="Guardian Rank"
+                             ToolTip.Tip="Your Guardian Rank, what each rank asks for, what you've done, and how to do the rest">
+                        <DockPanel Margin="0,8,0,0">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Content="Refresh" Command="{Binding Guide.RefreshCommand}" VerticalAlignment="Top" />
+                                <StackPanel Margin="0,0,8,0" Spacing="2">
+                                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Guide.RankSummary}" />
+                                    <TextBlock Classes="dim" TextWrapping="Wrap" Text="{Binding Guide.Status}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <ComboBox DockPanel.Dock="Top" Classes="narrowOnly" HorizontalAlignment="Stretch" Margin="0,0,0,8"
+                                      ItemsSource="{Binding Guide.RankRows}" SelectedItem="{Binding Guide.SelectedRank}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:RankRow">
+                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+
+                            <!-- Wide screens: every rank on the left -->
+                            <Panel Classes="wideOnly" DockPanel.Dock="Left" Width="260" Margin="0,0,12,0">
+                                <ListBox ItemsSource="{Binding Guide.RankRows}" SelectedItem="{Binding Guide.SelectedRank}" Background="Transparent">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:RankRow">
+                                            <StackPanel Spacing="3" Margin="0,2">
+                                                <DockPanel>
+                                                    <Border DockPanel.Dock="Right" Classes="badge" IsVisible="{Binding HasBadge}" Margin="6,0,0,0">
+                                                        <TextBlock FontSize="11" Text="{Binding Badge}" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                                                </DockPanel>
+                                                <ProgressBar Classes="quest" Minimum="0" Maximum="1" Value="{Binding Fraction}" />
+                                                <TextBlock Classes="dim" FontSize="11" Text="{Binding Count}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Panel>
+
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel Margin="0,0,18,8">
+                                    <TextBlock Classes="h2" Margin="0,0,0,4" Text="{Binding Guide.RankDetailTitle}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,6" Text="{Binding Guide.RankDetailText}" />
+                                    <CheckBox Margin="0,0,0,8" Content="Hide what's done" IsChecked="{Binding Guide.HideDoneObjectives}" />
+                                    <ItemsControl ItemsSource="{Binding Guide.RankObjectives}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:RankObjectiveRow">
+                                                <Border Classes="card" Opacity="{Binding CardOpacity}">
+                                                    <StackPanel Spacing="3">
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" FontSize="12" Text="✓ Done" Foreground="#5BC27F" IsVisible="{Binding Complete}" />
+                                                            <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" FontSize="12" Classes="dim" Text="To do" IsVisible="{Binding !Complete}" />
+                                                            <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextWrapping="Wrap" />
+                                                        </DockPanel>
+                                                        <TextBlock Classes="dim" FontSize="11" Text="{Binding Group}" IsVisible="{Binding HasGroup}" />
+                                                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" IsVisible="{Binding HasDescription}" />
+                                                        <ItemsControl ItemsSource="{Binding Progress}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="x:String">
+                                                                    <TextBlock FontSize="12" Text="{Binding}" TextWrapping="Wrap" />
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                        <Border Background="#14E2B85A" CornerRadius="4" Padding="8,6" Margin="0,2,0,0" IsVisible="{Binding HasTip}">
+                                                            <TextBlock FontSize="12" Text="{Binding Tip}" TextWrapping="Wrap" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </TabItem>
                 </TabControl>
             </TabItem>
 
@@ -1534,6 +1660,150 @@
                                         </ListBox.ItemTemplate>
                                     </ListBox>
                                 </DockPanel>
+                            </Border>
+                        </Border>
+                      </Grid>
+                    </TabItem>
+                    <!-- Vendors: what every vendor has right now, live from Bungie (read-only: buying happens in the game) -->
+                    <TabItem Tag="vendors" Header="Vendors"
+                             ToolTip.Tip="What every vendor sells right now, what it costs, what you can afford, and where Xûr is">
+                      <Grid>
+                        <DockPanel Margin="0,8,8,8">
+                            <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,8">
+                                <Border Classes="card" Classes.changed="{Binding XurHere}" Margin="0" IsVisible="{Binding XurText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center" Content="Show Xûr's items"
+                                                IsVisible="{Binding XurHere}" Command="{Binding ShowXurCommand}" />
+                                        <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding XurText}" />
+                                    </DockPanel>
+                                </Border>
+                                <WrapPanel>
+                                    <TextBox Classes="lineSearch" Margin="0,0,10,6" Text="{Binding VendorQuery}" Watermark="Search every vendor" />
+                                    <CheckBox Margin="0,0,12,6" Content="Not collected yet" IsChecked="{Binding VendorNotOwnedOnly}" />
+                                    <CheckBox Margin="0,0,12,6" Content="I can afford it" IsChecked="{Binding VendorAffordableOnly}" />
+                                    <Button Margin="0,0,8,6" Content="Refresh" Command="{Binding RefreshVendorsCommand}"
+                                            ToolTip.Tip="Reads the vendors from Bungie again" />
+                                </WrapPanel>
+                                <ComboBox Classes="narrowOnly" HorizontalAlignment="Stretch" ItemsSource="{Binding VendorNav}" SelectedItem="{Binding SelectedVendorNav}" />
+                                <TextBlock Classes="dim" FontSize="12" TextWrapping="Wrap" Text="{Binding VendorStatus}" />
+                            </StackPanel>
+
+                            <!-- Wide screens: the vendor list on the left (phones get the dropdown above) -->
+                            <Panel Classes="wideOnly" DockPanel.Dock="Left" Width="230" Margin="0,0,12,0">
+                                <ListBox Classes="vendorNav" ItemsSource="{Binding VendorNav}" SelectedItem="{Binding SelectedVendorNav}" Background="Transparent">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:VendorNavRow">
+                                            <Panel>
+                                                <TextBlock Classes="dim" FontSize="11" FontWeight="SemiBold" Margin="0,6,0,0" Text="{Binding Title}" IsVisible="{Binding IsGroup}" />
+                                                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsVendor}">
+                                                    <Image Width="26" Height="26" VerticalAlignment="Top" local:RemoteImage.Url="{Binding IconUrl}" />
+                                                    <StackPanel Width="170">
+                                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Classes="dim" FontSize="11" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"
+                                                                   IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Panel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Panel>
+
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel>
+                                    <!-- Worth buying -->
+                                    <StackPanel IsVisible="{Binding ShowingPicks}">
+                                        <TextBlock Classes="h2" Margin="0,0,0,4" Text="WORTH BUYING THIS WEEK" />
+                                        <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,8"
+                                                   Text="For this character: weapons with a well-known good roll, exotics you don't have, exotic armor with better stats than yours, and Xûr's exotics. Tap one for its details and where to buy it." />
+                                        <TextBlock Classes="dim" Margin="0,0,0,8" IsVisible="{Binding !HasVendorPicks}"
+                                                   Text="Nothing stands out this week. Pick a vendor on the list to see everything they have." TextWrapping="Wrap" />
+                                        <ItemsControl ItemsSource="{Binding VendorPicks}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:VendorPickRow">
+                                                    <Border Classes="card">
+                                                        <DockPanel>
+                                                            <ContentControl DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Top" Content="{Binding Tile}" />
+                                                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                                <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextWrapping="Wrap" />
+                                                                <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" />
+                                                                <TextBlock Classes="dim" FontSize="12" Text="{Binding Where}" TextWrapping="Wrap" />
+                                                                <TextBlock Classes="dim" FontSize="12" Text="{Binding Cost}" TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
+                                    <!-- A vendor, a group of vendors, or search results across every vendor -->
+                                    <TextBlock Classes="dim" Text="Nothing matches. Try another search or turn off a filter." TextWrapping="Wrap"
+                                               IsVisible="{Binding VendorsEmpty}" />
+                                    <ItemsControl ItemsSource="{Binding VendorSections}" IsVisible="{Binding !ShowingPicks}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:VendorSection">
+                                                <StackPanel Margin="0,0,0,16">
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <Image Width="30" Height="30" VerticalAlignment="Top" local:RemoteImage.Url="{Binding IconUrl}" />
+                                                        <StackPanel>
+                                                            <TextBlock Classes="h2" Margin="0" Text="{Binding Name}" />
+                                                            <TextBlock Classes="dim" FontSize="12" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                    <ItemsControl ItemsSource="{Binding Categories}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:VendorCategoryRow">
+                                                                <StackPanel Margin="0,8,0,0" Spacing="2">
+                                                                    <TextBlock Classes="dim" FontSize="11" FontWeight="SemiBold" Text="{Binding Title}" IsVisible="{Binding HasTitle}" />
+                                                                    <ItemsControl ItemsSource="{Binding Tiles}">
+                                                                        <ItemsControl.ItemsPanel>
+                                                                            <ItemsPanelTemplate>
+                                                                                <WrapPanel />
+                                                                            </ItemsPanelTemplate>
+                                                                        </ItemsControl.ItemsPanel>
+                                                                    </ItemsControl>
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+
+                        <!-- Details of the tapped item: cost vs what you have, why it can't be bought, perks or stats, where to buy it -->
+                        <Border Background="#E6070A12" IsVisible="{Binding IsVendorDetailOpen}">
+                            <Border Classes="card pickerSheet" Padding="14" Background="#0D1320" BorderBrush="#E2B85A" BorderThickness="1"
+                                    MaxWidth="620" VerticalAlignment="Center">
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel Spacing="8">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="Close" Command="{Binding CloseVendorTileCommand}" VerticalAlignment="Top" />
+                                            <Image DockPanel.Dock="Left" Width="56" Height="56" Margin="0,0,10,0" VerticalAlignment="Top"
+                                                   local:RemoteImage.Url="{Binding SelectedVendorTile.IconUrl, FallbackValue={x:Null}}" />
+                                            <StackPanel Spacing="2" Margin="0,0,8,0">
+                                                <TextBlock FontSize="17" FontWeight="SemiBold" Text="{Binding VendorDetailTitle}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="dim" FontSize="12" Text="{Binding VendorDetailSubtitle}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <ItemsControl ItemsSource="{Binding VendorDetailLines}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:DetailLine">
+                                                    <DockPanel Margin="0,0,0,4">
+                                                        <Image DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,6,0" VerticalAlignment="Top"
+                                                               IsVisible="{Binding HasIcon}" local:RemoteImage.Url="{Binding IconUrl}" />
+                                                        <TextBlock Classes.warn="{Binding Warn}" Text="{Binding Text}" TextWrapping="Wrap" />
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Classes="dim" Text="{Binding VendorHowToBuy}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </ScrollViewer>
                             </Border>
                         </Border>
                       </Grid>

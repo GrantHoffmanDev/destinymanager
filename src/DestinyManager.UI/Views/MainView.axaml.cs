@@ -55,6 +55,9 @@ public partial class MainView : UserControl
             // So does Gear › Fashion (shaders and ornaments).
             if (MainTabs.SelectedItem is TabItem { Content: TabControl { SelectedItem: TabItem { Tag: "fashion" } } } && Vm is { } fvm)
                 _ = fvm.EnsureFashionLoadedAsync();
+            // And Gear › Vendors (live from Bungie, per character).
+            if (MainTabs.SelectedItem is TabItem { Content: TabControl { SelectedItem: TabItem { Tag: "vendors" } } } && Vm is { } vvm)
+                _ = vvm.EnsureVendorsLoadedAsync();
         };
     }
 

@@ -94,8 +94,10 @@ foreach (var (width, height, label) in new[] { (1280.0, 860.0, "wide"), (1100.0,
             sub.SelectedIndex = subIndex;
             page = (TabItem)sub.Items[subIndex]!;
         }
-        Pump(() => false, TimeSpan.FromMilliseconds(600));
         var tag = page.Tag as string ?? i.ToString();
+        // DM_SHOTS_ONLY=vendors: just that page (quicker when working on one page).
+        if (Environment.GetEnvironmentVariable("DM_SHOTS_ONLY") is { Length: > 0 } only && !only.Split(',').Contains(tag)) continue;
+        Pump(() => false, TimeSpan.FromMilliseconds(600));
         var frame = window.CaptureRenderedFrame();
         var file = Path.Combine(outDir, $"{label}-{i:D2}-{tag}.png");
         frame?.Save(file);
@@ -141,6 +143,60 @@ foreach (var (width, height, label) in new[] { (1280.0, 860.0, "wide"), (1100.0,
             }
             foreach (var r in vm.FashionRows)
                 Console.WriteLine($"  {r.Slot}: {r.ItemName} | {r.ShaderName} | {r.OrnamentName}");
+        }
+
+        if (tag == "rank")
+        {
+            Console.WriteLine($"Rank: {vm.Guide.RankSummary}");
+            foreach (var r in vm.Guide.RankRows) Console.WriteLine($"  {r.Title} | {r.Count} | {r.Badge}");
+            Console.WriteLine($"  showing: {vm.Guide.RankDetailTitle} | {vm.Guide.RankDetailText}");
+            foreach (var o in vm.Guide.RankObjectives.Take(8))
+                Console.WriteLine($"  - {o.Name} [{(o.Complete ? "done" : "to do")}] {o.Group} | {o.Description} | {string.Join("; ", o.Progress)} | tip: {o.Tip.Replace("\n", " // ")}");
+        }
+
+        if (tag == "vendors")
+        {
+            // Vendors only read from Bungie: nothing here can buy or change anything.
+            var load = vm.EnsureVendorsLoadedAsync();
+            Pump(() => load.IsCompleted, TimeSpan.FromMinutes(2));
+            Pump(() => !vm.IsLoadingVendors && vm.VendorNav.Count > 0, TimeSpan.FromMinutes(2));
+            if (Environment.GetEnvironmentVariable("DM_VENDOR_DUMP") == "1" && vm.LoadedVendors is { } snap)
+                foreach (var v in snap.Vendors)
+                    Console.WriteLine($"  dump [{v.Group}] {v.Hash} {v.Name} | {v.Info.Subtitle} | {v.Location} | {v.Sales.Count} sales | "
+                        + string.Join(" ", v.Sales.GroupBy(s => s.SaleStatus).Select(x => $"st{x.Key}:{x.Count()}"))
+                        + " | " + string.Join("; ", v.Sales.Where(s => s.IsExotic && (s.IsWeapon || s.IsArmor)).Take(6)
+                            .Select(s => $"{s.Name} st{s.SaleStatus} aug{s.Augments} t{s.StatTotal} {(s.Collected is { } c ? (c ? "col" : "notcol") : "")}")));
+            Pump(() => false, TimeSpan.FromSeconds(3));
+            Console.WriteLine($"Vendors: {vm.VendorStatus}");            Console.WriteLine($"  {vm.XurText}");
+            Console.WriteLine($"  nav: {string.Join(", ", vm.VendorNav.Take(30).Select(n => n.IsGroup ? "[" + n.Title + "]" : n.Title + (n.Detail is { } d ? " (" + d + ")" : "")))}");
+            foreach (var p in vm.VendorPicks.Take(12)) Console.WriteLine($"  pick: {p.Name} | {p.Reason} | {p.Where} | {p.Cost}");
+            Shot($"{label}-{i:D2}-{tag}-picks");
+
+            var vendorRow = vm.VendorNav.FirstOrDefault(n => n.Title.StartsWith("Xûr")) ?? vm.VendorNav.FirstOrDefault(n => n.Key.StartsWith("vendor:"));
+            if (vendorRow is not null)
+            {
+                vm.SelectedVendorNav = vendorRow;
+                Pump(() => false, TimeSpan.FromSeconds(3));
+                foreach (var s in vm.VendorSections)
+                    foreach (var c in s.Categories)
+                        Console.WriteLine($"  {s.Name} / {c.Title}: {string.Join(", ", c.Tiles.Take(8).Select(t => $"{t.Name} [{t.CostText}{(t.Owned ? " ✓" : "")}{(t.CostShort ? " short" : "")}]"))}");
+                Shot($"{label}-{i:D2}-{tag}-vendor");
+                var tile = vm.VendorSections.SelectMany(s => s.Categories).SelectMany(c => c.Tiles).FirstOrDefault(t => t.Sale.IsWeapon && !t.Sale.IsExotic)
+                    ?? vm.VendorSections.SelectMany(s => s.Categories).SelectMany(c => c.Tiles).FirstOrDefault(t => t.Sale.Roll is not null)
+                    ?? vm.VendorSections.SelectMany(s => s.Categories).SelectMany(c => c.Tiles).FirstOrDefault();
+                if (tile is not null)
+                {
+                    vm.OpenVendorTileCommand.Execute(tile);
+                    Pump(() => false, TimeSpan.FromSeconds(2));
+                    Console.WriteLine($"  details: {vm.VendorDetailTitle} | {vm.VendorDetailSubtitle}");
+                    foreach (var l in vm.VendorDetailLines) Console.WriteLine($"    {l.Text}");
+                    Console.WriteLine($"    {vm.VendorHowToBuy}");
+                    Console.WriteLine($"    roll: {tile.Sale.Roll?.Plugs.Count} sockets, {tile.Sale.Roll?.ReusablePlugs.Count} with options, power {tile.Sale.Roll?.Power}, stats {tile.Sale.Roll?.Stats.Count}");
+                    Shot($"{label}-{i:D2}-{tag}-details");
+                    vm.CloseVendorTileCommand.Execute(null);
+                }
+                vm.SelectedVendorNav = vm.VendorNav.FirstOrDefault();
+            }
         }
     }
 }

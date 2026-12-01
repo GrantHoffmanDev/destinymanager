@@ -127,7 +127,7 @@ public sealed class ManifestService
             || c.Equals("ship.spawnfx", StringComparison.OrdinalIgnoreCase) || c.Equals("mementos", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Bump whenever the slim filter or fields change, so old caches (and the website copy) are rebuilt.</summary>
-    public const string CacheFormat = "v9";
+    public const string CacheFormat = "v11";
 
     /// <summary>Where the desktop app keeps the item data (and the Guide's quest data).</summary>
     public static string CacheDir => Path.Combine(AppConfig.DataDir, "manifest");
@@ -178,6 +178,12 @@ public sealed class ManifestService
         var cosmeticData = await Cosmetics.CosmeticDataService.BuildAsync(version, items.Values,
             table => DownloadTableAsync<JsonElement>(api, PathFor(table), ct));
 
+        // Vendor names, sections, locations and what they sell: their own file too (Gear › Vendors).
+        progress?.Report("Downloading vendors...");
+        var vendors = await DownloadTableAsync<Vendors.VendorDefFull>(api, PathFor("DestinyVendorDefinition"), ct);
+        var vendorData = await Vendors.VendorDataService.BuildAsync(version, items, vendors.Values,
+            table => DownloadTableAsync<JsonElement>(api, PathFor(table), ct));
+
         data.Items = items.Values
             .Where(i => !i.Redacted && !IsCosmeticPlug(i) && (i.IsWeapon || i.IsArmor || i.IsSubclass || i.ItemType == ItemTypes.Mod || i.Plug is not null
                 || ItemTypes.IsCosmetic(i.ItemType)))
@@ -193,8 +199,6 @@ public sealed class ManifestService
         data.Buckets = (await DownloadTableAsync<NamedDef>(api, PathFor("DestinyInventoryBucketDefinition"), ct)).Values.ToList();
         data.SocketTypes = (await DownloadTableAsync<SocketTypeDef>(api, PathFor("DestinySocketTypeDefinition"), ct)).Values.ToList();
 
-        progress?.Report("Downloading vendor sale lists...");
-        var vendors = await DownloadTableAsync<VendorDef>(api, PathFor("DestinyVendorDefinition"), ct);
         var keep = data.Items.Where(i => i.IsWeapon || i.IsArmor).Select(i => i.Hash).ToHashSet();
         foreach (var vendor in vendors.Values)
         {
@@ -223,8 +227,10 @@ public sealed class ManifestService
         foreach (var old in Directory.GetFiles(Dir, "slim-*.json")) File.Delete(old);
         foreach (var old in Directory.GetFiles(Dir, "progress-*.json")) File.Delete(old);
         foreach (var old in Directory.GetFiles(Dir, "cosmetics-*.json")) File.Delete(old);
+        foreach (var old in Directory.GetFiles(Dir, "vendors-*.json")) File.Delete(old);
         Progress.ProgressDataService.Save(guideData, Path.Combine(Dir, $"progress-{CacheFormat}-{Sanitize(version)}.json"));
         Cosmetics.CosmeticDataService.Save(cosmeticData, Path.Combine(Dir, $"cosmetics-{CacheFormat}-{Sanitize(version)}.json"));
+        Vendors.VendorDataService.Save(vendorData, Path.Combine(Dir, $"vendors-{CacheFormat}-{Sanitize(version)}.json"));
         await using (var outFs = File.Create(slimPath))
             await JsonSerializer.SerializeAsync(outFs, data, WriteJson, ct);
 

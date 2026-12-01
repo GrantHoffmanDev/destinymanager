@@ -184,13 +184,13 @@ public sealed class SocketTypeDef
 public sealed class VendorItemEntry
 {
     public uint ItemHash { get; set; }
+    public List<VendorCost>? Currencies { get; set; }
 }
 
-public sealed class VendorDef
+public sealed class VendorCost
 {
-    public uint Hash { get; set; }
-    public DisplayProperties DisplayProperties { get; set; } = new();
-    public List<VendorItemEntry> ItemList { get; set; } = [];
+    public uint ItemHash { get; set; }
+    public int Quantity { get; set; }
 }
 
 /// <summary>A quest step's place in its quest line.</summary>

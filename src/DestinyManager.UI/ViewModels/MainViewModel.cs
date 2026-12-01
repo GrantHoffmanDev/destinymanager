@@ -390,6 +390,7 @@ public partial class MainViewModel : ViewModelBase
         Recalculate();
         ShowArtifactPerks();
         RefreshFashion();
+        RefreshVendorsForCharacter();
         if (_manifest is not null && _profile is not null) Editor.SetContext(_manifest, _profile, _wishlist, value);
         if (_manifest is not null && _profile is not null && _api is not null && _membership is not null)
             Guide.SetContext(_api, _membership, _manifest, _profile, value);
