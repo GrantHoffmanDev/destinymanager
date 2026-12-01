@@ -107,6 +107,11 @@ public partial class MainView : UserControl
             RefreshSections();
         }
         if (Vm is { } vm && vm.IsNarrow != narrow) vm.IsNarrow = narrow;
+
+        // Pop-up boxes (Import build, Save in game) live outside the page, so phone styles don't reach them:
+        // keep them inside the screen, leaving room for the pop-up's own padding.
+        var boxWidth = Bounds.Width > 0 ? Math.Min(380, Bounds.Width - 56) : 380;
+        ImportBox.Width = SaveInGameBox.Width = Math.Max(240, boxWidth);
     }
 
     /// <summary>

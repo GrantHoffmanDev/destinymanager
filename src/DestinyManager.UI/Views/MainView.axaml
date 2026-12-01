@@ -283,6 +283,24 @@
         <Style Selector="Grid#Root.narrow ComboBox.narrowOnly">
             <Setter Property="IsVisible" Value="True" />
         </Style>
+        <!-- Whole groups that are laid out differently on phones (one version each for wide and narrow) -->
+        <Style Selector=":is(Panel).narrowOnly">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Grid#Root.narrow :is(Panel).narrowOnly">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Grid#Root.narrow :is(Panel).wideOnly">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <!-- Search boxes that sit on their own line fill it on phones -->
+        <Style Selector="TextBox.lineSearch">
+            <Setter Property="Width" Value="260" />
+        </Style>
+        <Style Selector="Grid#Root.narrow TextBox.lineSearch">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
         <Style Selector="Grid#Root.narrow TabControl#MainTabs /template/ ItemsPresenter">
             <Setter Property="IsVisible" Value="False" />
         </Style>
@@ -379,7 +397,34 @@
         <!-- A gear slot's look: the piece, its shader, its ornament -->
         <DataTemplate DataType="vm:LookRow" x:DataType="vm:LookRow">
             <Border Classes="card" Margin="0,0,0,6">
-                <Grid ColumnDefinitions="2*,3*,3*">
+              <Panel>
+                <!-- Phones: the piece on top, its shader and ornament side by side under it -->
+                <StackPanel Classes="narrowOnly" Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Image Classes="icon" local:RemoteImage.Url="{Binding ItemIcon}" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Classes="dim" Text="{Binding Slot}" />
+                            <TextBlock Text="{Binding ItemName}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,8,*">
+                        <DockPanel Grid.Column="0">
+                            <Image DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,6,0" VerticalAlignment="Top" local:RemoteImage.Url="{Binding ShaderIcon}" />
+                            <StackPanel>
+                                <TextBlock Classes="dim" FontSize="12" Text="Shader" />
+                                <TextBlock FontSize="13" Text="{Binding ShaderName}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                        <DockPanel Grid.Column="2">
+                            <Image DockPanel.Dock="Left" Width="32" Height="32" Margin="0,0,6,0" VerticalAlignment="Top" local:RemoteImage.Url="{Binding OrnamentIcon}" />
+                            <StackPanel>
+                                <TextBlock Classes="dim" FontSize="12" Text="Ornament" />
+                                <TextBlock FontSize="13" Text="{Binding OrnamentName}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Grid>
+                </StackPanel>
+                <Grid Classes="wideOnly" ColumnDefinitions="2*,3*,3*">
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
                         <Image Classes="icon" local:RemoteImage.Url="{Binding ItemIcon}" />
                         <StackPanel VerticalAlignment="Center">
@@ -402,6 +447,7 @@
                         </StackPanel>
                     </StackPanel>
                 </Grid>
+              </Panel>
             </Border>
         </DataTemplate>
         <DataTemplate DataType="vm:ItemTile" x:DataType="vm:ItemTile">
@@ -600,7 +646,7 @@
                         ToolTip.Tip="Add a build from a link (DIM, dim.gg or builders.gg)">
                     <Button.Flyout>
                         <Flyout Placement="BottomEdgeAlignedLeft">
-                            <StackPanel Width="380" Spacing="8">
+                            <StackPanel x:Name="ImportBox" Width="380" Spacing="8">
                                 <TextBlock Classes="h2" Margin="0" Text="IMPORT A BUILD" />
                                 <TextBlock Classes="dim" TextWrapping="Wrap"
                                            Text="Paste a build link from DIM, dim.gg or builders.gg. It's saved to your builds and becomes the active build." />
@@ -629,7 +675,7 @@
                     <!-- Opened from the menu above (MainView.axaml.cs) -->
                     <FlyoutBase.AttachedFlyout>
                         <Flyout Placement="BottomEdgeAlignedRight">
-                            <StackPanel Width="380" Spacing="8">
+                            <StackPanel x:Name="SaveInGameBox" Width="380" Spacing="8">
                                 <TextBlock Classes="h2" Margin="0" Text="SAVE AS AN IN-GAME LOADOUT" />
                                 <TextBlock Classes="dim" TextWrapping="Wrap" Text="{Binding InGameStatus}" />
                                 <TextBlock Classes="dim" Text="Slot" />
@@ -681,9 +727,12 @@
                                 <Grid ColumnDefinitions="Auto,Auto,*">
                                     <TextBlock Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0" Text="I'm playing" />
                                     <ComboBox Grid.Column="1" Width="110" VerticalAlignment="Center" ItemsSource="{Binding ModeOptions}" SelectedItem="{Binding Mode}" />
-                                    <TextBlock Grid.Column="2" Classes="dim" Margin="14,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                                    <TextBlock Grid.Column="2" Classes="dim wideOnly" Margin="14,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
                                                Text="PvE = missions, strikes, raids and dungeons against the game. PvP = Crucible and Trials against other players." />
                                 </Grid>
+                                <!-- Phones: the explanation under the dropdown, full width -->
+                                <TextBlock Classes="dim narrowOnly" TextWrapping="Wrap"
+                                           Text="PvE = missions, strikes, raids and dungeons against the game. PvP = Crucible and Trials against other players." />
                             </StackPanel>
                         </Border>
 
@@ -731,7 +780,7 @@
                         <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,10">
                             <TextBlock TextWrapping="Wrap" Classes="dim"
                                        Text="Destiny has a lot of its own words. Here they are in plain English. Type to search." />
-                            <TextBox Classes="vaultSearch" HorizontalAlignment="Left" PlaceholderText="Search, e.g. aspect or infuse"
+                            <TextBox Classes="lineSearch" HorizontalAlignment="Left" PlaceholderText="Search, e.g. aspect or infuse"
                                      Text="{Binding Guide.WordsFilter}" />
                         </StackPanel>
                         <ScrollViewer>
@@ -872,7 +921,8 @@
                             <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" Margin="0,8,0,8">
                                 <CheckBox Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center" Content="Auto-lock gear" IsChecked="{Binding AutoLock}"
                                           ToolTip.Tip="When on, applying a build locks the weapons and armor it uses, so they can't be dismantled by accident. Turn off to leave your locks alone." />
-                                <TextBox Grid.Column="0" Classes="vaultSearch" VerticalAlignment="Center" PlaceholderText="Search the vault (name or type)" Text="{Binding VaultFilter}" />
+                                <TextBox Grid.Column="0" Classes="vaultSearch" VerticalAlignment="Center" PlaceholderText="Search the vault" Text="{Binding VaultFilter}"
+                                         ToolTip.Tip="Search the vault by item name or type (e.g. hand cannon)" />
                                 <TextBlock Grid.Column="1" Classes="dim wideOnly" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
                                            Text="Drag gear onto a character or the vault to move it. Drop it on a character's big slot to equip it. Double-click to equip on the selected character." />
                                 <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Classes="dim narrowOnly" Margin="0,6,0,0" TextWrapping="Wrap"
@@ -951,13 +1001,13 @@
                              ToolTip.Tip="Every weapon graded against the community god-roll list. ★ god roll (keep), ↑ infusion fuel, × safe to dismantle">
                         <Grid RowDefinitions="Auto,*">
                             <StackPanel Grid.Row="0" Spacing="6" Margin="0,8,0,8">
-                                <StackPanel Orientation="Horizontal" Spacing="12">
-                                    <ComboBox Width="200" ItemsSource="{Binding RollsFilters}" SelectedItem="{Binding RollsFilter}" />
-                                    <Button Classes="accent" Content="Lock keepers" Command="{Binding LockKeepersCommand}"
+                                <WrapPanel Orientation="Horizontal">
+                                    <ComboBox Width="200" Margin="0,0,12,6" ItemsSource="{Binding RollsFilters}" SelectedItem="{Binding RollsFilter}" />
+                                    <Button Classes="accent" Margin="0,0,12,6" Content="Lock keepers" Command="{Binding LockKeepersCommand}"
                                             ToolTip.Tip="Lock every god roll and meta weapon you're keeping, so it can't be dismantled by accident" />
-                                    <Button Content="Edit meta list" Command="{Binding OpenMetaListCommand}" IsVisible="{Binding IsDesktop}"
+                                    <Button Margin="0,0,0,6" Content="Edit meta list" Command="{Binding OpenMetaListCommand}" IsVisible="{Binding IsDesktop}"
                                             ToolTip.Tip="Weapons named in this file are always kept. Weapons in this season's popular builds and your saved builds count automatically. Press Re-check after editing." />
-                                </StackPanel>
+                                </WrapPanel>
                                 <TextBlock Classes="dim" TextWrapping="Wrap"
                                            Text="Every weapon you own, graded against the community god-roll list for your mode (PvE or PvP). ★ God roll: keep it.  ↑ Infusion fuel: use it to level up a weapon you're keeping.  × Dismantle: safe to break down in game." />
                             </StackPanel>
@@ -970,10 +1020,15 @@
                                                     <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
                                                     <StackPanel Grid.Column="1" Spacing="2">
                                                         <TextBlock FontWeight="SemiBold" Text="{Binding Name}" TextWrapping="Wrap" />
+                                                        <!-- Phones: the verdict here instead of its own column -->
+                                                        <TextBlock Classes="narrowOnly" FontWeight="SemiBold" TextWrapping="Wrap">
+                                                            <Run Text="{Binding Verdict}" />
+                                                            <Run FontWeight="Normal" Text="{Binding Grade, StringFormat='  ·  {0}'}" />
+                                                        </TextBlock>
                                                         <TextBlock Classes="dim" Text="{Binding Detail}" TextWrapping="Wrap" />
                                                         <TextBlock Text="{Binding Advice}" TextWrapping="Wrap" />
                                                     </StackPanel>
-                                                    <StackPanel Grid.Column="2" Margin="10,0,0,0" MinWidth="90" HorizontalAlignment="Right">
+                                                    <StackPanel Grid.Column="2" Classes="wideOnly" Margin="10,0,0,0" MinWidth="90" HorizontalAlignment="Right">
                                                         <TextBlock HorizontalAlignment="Right" FontWeight="SemiBold" Text="{Binding Verdict}" />
                                                         <TextBlock HorizontalAlignment="Right" Classes="dim" Text="{Binding Grade}" />
                                                     </StackPanel>
@@ -995,18 +1050,20 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:DismantleRow">
                                             <Border Classes="card">
-                                                <Grid ColumnDefinitions="Auto,*,90">
+                                                <Grid ColumnDefinitions="Auto,*,Auto">
                                                     <Image Grid.Column="0" Classes="icon" local:RemoteImage.Url="{Binding IconUrl}" />
                                                     <StackPanel Grid.Column="1" Spacing="2">
-                                                        <TextBlock FontWeight="SemiBold">
+                                                        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
                                                             <Run Text="{Binding Name}" />
                                                             <Run Text="  " />
                                                             <Run Text="{Binding Power}" />
                                                         </TextBlock>
+                                                        <!-- Phones: Dismantle / Review here instead of its own column -->
+                                                        <TextBlock Classes="narrowOnly" FontWeight="SemiBold" Text="{Binding Kind}" />
                                                         <TextBlock Classes="dim" Text="{Binding Type}" />
                                                         <TextBlock Text="{Binding Reason}" TextWrapping="Wrap" />
                                                     </StackPanel>
-                                                    <TextBlock Grid.Column="2" HorizontalAlignment="Right" FontWeight="SemiBold" Text="{Binding Kind}" />
+                                                    <TextBlock Grid.Column="2" Classes="wideOnly" MinWidth="90" TextAlignment="Right" FontWeight="SemiBold" Text="{Binding Kind}" />
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>
@@ -1049,7 +1106,7 @@
                                            IsVisible="{Binding FashionStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
                                 <StackPanel IsVisible="{Binding HasBuildLook}">
-                                    <TextBlock Classes="h2" Text="{Binding BuildLookTitle}" />
+                                    <TextBlock Classes="h2" Text="{Binding BuildLookTitle}" TextWrapping="Wrap" />
                                     <TextBlock Classes="dim" TextWrapping="Wrap" Margin="0,0,0,6"
                                                Text="The shaders and ornaments the build's author used. Applying them only changes how your gear looks, on the pieces your character has on now. Ones you haven't unlocked are skipped." />
                                     <ItemsControl ItemsSource="{Binding BuildLook}" />
