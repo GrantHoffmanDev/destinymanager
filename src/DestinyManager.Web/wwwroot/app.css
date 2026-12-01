@@ -64,3 +64,10 @@ html, body {
   from { transform: translateX(-100%); }
   to { transform: translateX(300%); }
 }
+
+/* Once the download reports progress (main.js), the bar shows the real share instead of sliding. */
+.bar.determinate div {
+  animation: none;
+  width: 0%;
+  transition: width 0.2s;
+}

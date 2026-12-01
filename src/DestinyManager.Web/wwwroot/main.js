@@ -113,22 +113,66 @@ import { dotnet } from "./_framework/dotnet.js?v=dev";
 // of the site has it gzipped (name + ".gz") and the browser unpacks it here. The deploy step switches this on.
 const PACKED_WASM = false;
 
+// The main WebAssembly file is most of the download, so it's fetched here (rather than by .NET) to count its bytes
+// for the loading bar. On the Cloudflare copy it's also unpacked here.
 function loadResource(type, name, defaultUri) {
-  if (!PACKED_WASM || type !== "dotnetwasm") return null; // everything else loads normally
+  if (type !== "dotnetwasm") return null; // everything else loads normally
   return (async () => {
-    const res = await fetch(defaultUri + ".gz");
+    const res = await fetch(PACKED_WASM ? defaultUri + ".gz" : defaultUri);
     if (!res.ok) throw new Error(`Couldn't download the app (${res.status}). Please reload the page.`);
-    const bytes = new Uint8Array(await res.arrayBuffer());
+    const bytes = await readWithProgress(res);
     const gzipped = bytes[0] === 0x1f && bytes[1] === 0x8b; // unless the server already unpacked it
     const body = gzipped ? new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")) : bytes;
     return new Response(body, { headers: { "content-type": "application/wasm" } });
   })();
 }
 
+// --- Loading bar ------------------------------------------------------------------------------------------
+// Shows real progress: the main file's bytes (most of the download) plus how many of the other files are in.
+const progress = { wasm: 0, wasmTotal: 0, files: 0, filesTotal: 0 };
+const splashBar = document.querySelector("#avalonia-splash .bar");
+const splashText = document.querySelector("#avalonia-splash p");
+
+async function readWithProgress(res) {
+  progress.wasmTotal = Number(res.headers.get("content-length")) || 12_000_000;
+  const reader = res.body.getReader();
+  const chunks = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    progress.wasm += value.length;
+    showProgress();
+  }
+  const bytes = new Uint8Array(progress.wasm);
+  let at = 0;
+  for (const c of chunks) { bytes.set(c, at); at += c.length; }
+  return bytes;
+}
+
+function showProgress() {
+  if (!splashBar) return;
+  const wasm = progress.wasmTotal ? Math.min(1, progress.wasm / progress.wasmTotal) : 0;
+  const files = progress.filesTotal ? progress.files / progress.filesTotal : 0;
+  const share = Math.round((wasm * 0.8 + files * 0.2) * 100);
+  splashBar.classList.add("determinate");
+  splashBar.firstElementChild.style.width = share + "%";
+  if (splashText) splashText.textContent = share < 100
+    ? `Downloading the app... ${share}%` + (progress.wasm ? ` (${(progress.wasm / 1e6).toFixed(1)} MB)` : "")
+    : "Starting the app...";
+}
+
 // The app's files get new names with every build, so the browser can keep them without asking the server
 // each visit (.NET re-checks every file by default).
 const runtime = await dotnet.withDiagnosticTracing(false)
   .withConfig({ disableNoCacheFetch: true })
+  .withModuleConfig({
+    onDownloadResourceProgress: (loaded, total) => {
+      progress.files = loaded;
+      progress.filesTotal = total;
+      showProgress();
+    },
+  })
   .withResourceLoader(loadResource)
   .create();
 const config = runtime.getConfig();

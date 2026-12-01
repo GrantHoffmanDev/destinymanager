@@ -14,11 +14,14 @@ const ALLOWED_GRANTS = new Set(["authorization_code", "refresh_token"]);
 export async function onRequest({ request, env }) {
   if (request.method !== "POST") return text("Use POST.", 405);
 
-  // Only the site itself may use this.
+  // Only the site itself may use this (browsers always send Origin with a POST).
   const origin = request.headers.get("Origin");
-  if (origin && origin !== new URL(request.url).origin) return text("Not allowed.", 403);
+  if (origin !== new URL(request.url).origin) return text("Not allowed.", 403);
 
-  const form = new URLSearchParams(await request.text());
+  // A sign-in code or refresh token is well under 4 KB; refuse anything bigger.
+  const body = await request.text();
+  if (body.length > 4096) return text("Too large.", 413);
+  const form = new URLSearchParams(body);
   if (!ALLOWED_GRANTS.has(form.get("grant_type") || "")) return text("Unsupported grant_type.", 400);
 
   const headers = { "Content-Type": "application/x-www-form-urlencoded" };
