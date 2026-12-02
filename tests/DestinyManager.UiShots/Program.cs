@@ -116,6 +116,26 @@ foreach (var (width, height, label) in new[] { (1280.0, 860.0, "wide"), (1100.0,
             foreach (var t in weaponTiles.Where(t => t.HasTier).DistinctBy(t => t.Item.Name).Take(8))
                 Console.WriteLine($"  tier {t.Tier}: " + string.Join(" // ", t.ToolTip.Split('\n').Where(l => l.StartsWith("PvE") || l.StartsWith("PvP")).Prepend(t.Item.Name)));
 
+            // Meta highlight: PvE and PvP each light up that mode's meta weapons and fade the rest; then back off.
+            var before = vm.MetaHighlight;
+            foreach (var hl in new[] { "PvE", "PvP", "Off" })
+            {
+                vm.MetaHighlight = hl;
+                Pump(() => false, TimeSpan.FromMilliseconds(900));
+                var all = vm.InventoryRows.SelectMany(r => r.Cells.Append(r.Vault)).Where(c => c is not null)
+                    .SelectMany(c => c!.Items.Prepend(c.Equipped)).OfType<ItemTile>().ToList();
+                var lit = all.Where(t => t.Highlighted).ToList();
+                Console.WriteLine($"  highlight {hl}: {lit.Count} lit, {all.Count(t => t.Faded)} faded of {all.Count}; "
+                    + string.Join(", ", lit.Select(t => $"{t.Item.Name} {t.Tier}").Distinct().Take(8)));
+                if (hl != "Off")
+                {
+                    var hf = Path.Combine(outDir, $"{label}-{i:D2}-{tag}-meta-{hl}.png");
+                    window.CaptureRenderedFrame()?.Save(hf);
+                    Console.WriteLine(hf);
+                }
+            }
+            vm.MetaHighlight = before;
+
             // Also the bottom rows (ghost, sparrow, ship, emblem), scrolled to the end.
             var scrollers = view.GetVisualDescendants().OfType<ScrollViewer>().Where(s => s.IsEffectivelyVisible).ToList();
             foreach (var s in scrollers) s.ScrollToEnd();

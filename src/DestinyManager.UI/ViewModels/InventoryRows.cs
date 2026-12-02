@@ -12,6 +12,10 @@ public sealed record ItemTile(OwnedItem Item, string? IconUrl, string Power, str
     public bool IsTierS => Tier == "S";
     public bool IsTierA => Tier == "A";
     public bool HasPower => Power.Length > 0;
+    /// <summary>Meta highlight is on and this weapon is in that mode's meta.</summary>
+    public bool Highlighted { get; init; }
+    /// <summary>Meta highlight is on and this item isn't a meta weapon for that mode.</summary>
+    public bool Faded { get; init; }
 }
 
 /// <summary>One meta build in the Recommendations tab.</summary>

@@ -47,6 +47,7 @@ public partial class MainViewModel : ViewModelBase
         AutoApply = _settings.AutoApply;
         AutoLock = _settings.AutoLock;
         Mode = ModeOptions.Contains(_settings.Mode) ? _settings.Mode : "PvE";
+        MetaHighlight = MetaHighlightOptions.Contains(_settings.MetaHighlight) ? _settings.MetaHighlight : "Off";
         _wishlist.Mode = CurrentMode;
         var stored = SavedBuildStore.Load();
         foreach (var saved in stored.Where(b => !IsLive(b.SourceUrl)).OrderByDescending(b => b.SavedAt)) SavedBuilds.Add(saved);
@@ -89,6 +90,9 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial bool AutoApply { get; set; }
     /// <summary>Lock the gear a build uses when it's applied (Inventory tab toggle).</summary>
     [ObservableProperty] public partial bool AutoLock { get; set; }
+    /// <summary>Inventory toggle: "Off", or "PvE"/"PvP" to light up meta weapons for that mode and fade everything else.</summary>
+    [ObservableProperty] public partial string MetaHighlight { get; set; } = "Off";
+    public string[] MetaHighlightOptions { get; } = ["Off", "PvE", "PvP"];
     [ObservableProperty] public partial string PlanHeader { get; set; } = "Steps";
     [ObservableProperty] public partial string PlanSectionHeader { get; set; } = "YOUR PLAN";
     [ObservableProperty] public partial string FarmHeader { get; set; } = "Missing gear";
@@ -554,6 +558,14 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
         Editor.StartFrom(_build, _result);
+    }
+
+    partial void OnMetaHighlightChanged(string value)
+    {
+        if (_settings.MetaHighlight == value) return; // loading the saved setting
+        _settings.MetaHighlight = value;
+        SettingsStore.Save(_settings);
+        BuildInventory();
     }
 
     partial void OnAutoLockChanged(bool value)
@@ -1135,8 +1147,13 @@ public partial class MainViewModel : ViewModelBase
         }
         if (item.Locked) lines.Add("Locked");
         lines.Add("Drag to move · drop on the big slot to equip · double-click to equip on the selected character");
+        // Meta highlight on: show that mode's tier, light up meta weapons and fade everything else.
+        GameMode? highlight = MetaHighlight switch { "PvE" => GameMode.PvE, "PvP" => GameMode.PvP, _ => null };
+        var tier = !item.Def.IsWeapon ? ""
+            : highlight is { } hm ? _tiers.For(item.Name, hm).Letter ?? ""
+            : _tiers.Letter(item.Name, CurrentMode) ?? "";
         return new ItemTile(item, item.Def.IconUrl, hasPower ? item.Power.ToString() : "", string.Join("\n", lines), item.Def.IsExotic,
-            review?.Badge ?? "", item.Def.IsWeapon ? _tiers.Letter(item.Name, CurrentMode) ?? "" : "");
+            review?.Badge ?? "", tier) { Highlighted = highlight is not null && tier.Length > 0, Faded = highlight is not null && tier.Length == 0 };
     }
 
     /// <summary>Called by the Inventory tab when an item is dropped (or double-clicked).</summary>

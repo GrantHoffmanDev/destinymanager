@@ -226,6 +226,18 @@
             <Setter Property="Height" Value="56" />
             <Setter Property="Margin" Value="0" />
         </Style>
+        <!-- Inventory meta highlight: meta weapons get a thick teal frame, everything else fades -->
+        <Style Selector="Border.tile.meta">
+            <Setter Property="BorderBrush" Value="#3FD1C1" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BoxShadow" Value="0 0 8 1 #993FD1C1" />
+        </Style>
+        <Style Selector="Border.tile.faded">
+            <Setter Property="Opacity" Value="0.28" />
+        </Style>
+        <Style Selector="Border.tile.faded:pointerover">
+            <Setter Property="Opacity" Value="0.85" />
+        </Style>
         <Style Selector="Border.tile:pointerover">
             <Setter Property="BorderBrush" Value="White" />
         </Style>
@@ -692,7 +704,7 @@
             </Border>
         </DataTemplate>
         <DataTemplate DataType="vm:ItemTile" x:DataType="vm:ItemTile">
-            <Border Classes="tile" Classes.exotic="{Binding IsExotic}" ToolTip.Tip="{Binding ToolTip}">
+            <Border Classes="tile" Classes.exotic="{Binding IsExotic}" Classes.meta="{Binding Highlighted}" Classes.faded="{Binding Faded}" ToolTip.Tip="{Binding ToolTip}">
                 <Grid>
                     <Image local:RemoteImage.Url="{Binding IconUrl}" Stretch="UniformToFill" />
                     <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#CC000000" Padding="2,0" IsVisible="{Binding HasPower}">
@@ -1358,14 +1370,29 @@
                 <TabControl Classes="subTabs">
                     <TabItem Tag="inventory" Header="Inventory">
                         <Grid RowDefinitions="Auto,*">
-                            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" Margin="0,8,0,8">
-                                <CheckBox Grid.Column="2" Margin="10,0,0,0" VerticalAlignment="Center" Content="Auto-lock gear" IsChecked="{Binding AutoLock}"
-                                          ToolTip.Tip="When on, applying a build locks the weapons and armor it uses, so they can't be dismantled by accident. Turn off to leave your locks alone." />
+                            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" Margin="0,8,0,8">
+                                <!-- Wide: meta highlight and auto-lock to the right of the search. Phones: on their own line below it. -->
+                                <StackPanel Grid.Column="2" Classes="wideOnly" Orientation="Horizontal" Spacing="16" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="6"
+                                                ToolTip.Tip="Light up weapons in this season's meta for PvE or PvP (tier letter from live usage) and fade everything else. Off shows everything normally.">
+                                        <TextBlock Text="Meta highlight" VerticalAlignment="Center" />
+                                        <ComboBox Width="84" ItemsSource="{Binding MetaHighlightOptions}" SelectedItem="{Binding MetaHighlight}" />
+                                    </StackPanel>
+                                    <CheckBox VerticalAlignment="Center" Content="Auto-lock gear" IsChecked="{Binding AutoLock}"
+                                              ToolTip.Tip="When on, applying a build locks the weapons and armor it uses, so they can't be dismantled by accident. Turn off to leave your locks alone." />
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Classes="narrowOnly" Orientation="Horizontal" Spacing="16" Margin="0,6,0,0">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="Meta highlight" VerticalAlignment="Center" />
+                                        <ComboBox Width="84" ItemsSource="{Binding MetaHighlightOptions}" SelectedItem="{Binding MetaHighlight}" />
+                                    </StackPanel>
+                                    <CheckBox VerticalAlignment="Center" Content="Auto-lock gear" IsChecked="{Binding AutoLock}" />
+                                </StackPanel>
                                 <TextBox Grid.Column="0" Classes="vaultSearch" VerticalAlignment="Center" PlaceholderText="Search the vault" Text="{Binding VaultFilter}"
                                          ToolTip.Tip="Search the vault by item name or type (e.g. hand cannon)" />
                                 <TextBlock Grid.Column="1" Classes="dim wideOnly" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
                                            Text="Drag gear onto a character or the vault to move it. Drop it on a character's big slot to equip it. Double-click to equip on the selected character." />
-                                <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Classes="dim narrowOnly" Margin="0,6,0,0" TextWrapping="Wrap"
+                                <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Classes="dim narrowOnly" Margin="0,6,0,0" TextWrapping="Wrap"
                                            Text="Showing the selected character and the vault. Tap an item to see it and equip, move or lock it." />
                             </Grid>
                             <!-- Characters get fixed-width columns; the vault fills the rest, so nothing runs off screen.

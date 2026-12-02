@@ -12,6 +12,8 @@ public sealed class AppSettings
     public bool AutoLock { get; set; } = true;
     /// <summary>"PvE", "PvP" or "Both": which god rolls and builds to recommend.</summary>
     public string Mode { get; set; } = "PvE";
+    /// <summary>Inventory meta highlight: "Off", "PvE" or "PvP".</summary>
+    public string MetaHighlight { get; set; } = "Off";
     /// <summary>The user's tab order (tab tags, left to right). Null = default order.</summary>
     public List<string>? TabOrder { get; set; }
     /// <summary>Character id → source link of the build last used on that character.</summary>
